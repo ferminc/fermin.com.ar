@@ -1,33 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sea in a Bottle — Voxel Miniature (Three.js r160)</title>
+  <title>Fermín Coronel</title>
   <style>
-    :root {
-      --bg-panel: rgba(12, 18, 28, 0.72);
-      --border-panel: rgba(148, 197, 255, 0.18);
-      --text-main: #eef4ff;
-      --text-muted: #94a8c4;
-      --accent: #38bdf8;
-      --accent-warm: #f59e0b;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    html, body {
+    html,
+    body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #070b12;
+      background: #4ea8de;
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      color: var(--text-main);
-      user-select: none;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -38,264 +29,262 @@
       height: 100%;
     }
 
-    /* Top-left compact title & telemetry */
-    .hud-header {
+    /* Subtle floating prompt near the bottle */
+    .bottle-hint {
       position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      bottom: 24px;
+      left: 66.67%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(10, 28, 48, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f0f9ff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
       pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0, 20, 45, 0.25);
+      transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
-    .title-card {
-      background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-panel);
-      border-radius: 12px;
-      padding: 10px 14px;
-      pointer-events: auto;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    .bottle-hint.hidden {
+      opacity: 0;
+      transform: translate(-50%, 8px);
     }
 
-    .title-row {
+    /* Scroll Overlay & Unrolling Paper Animation */
+    .scroll-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
       display: flex;
       align-items: center;
-      gap: 10px;
-    }
-
-    .title-card h1 {
-      font-size: 15px;
-      font-weight: 650;
-      letter-spacing: 0.02em;
-      color: var(--text-main);
-    }
-
-    .fps-badge {
-      font-size: 11px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.28);
-    }
-
-    .subtitle {
-      margin-top: 3px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-
-    /* Top-right toggle button */
-    .hud-toggle-btn {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      z-index: 25;
-      background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-panel);
-      color: var(--text-main);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, border-color 0.2s;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-    }
-
-    .hud-toggle-btn:hover {
-      background: rgba(24, 36, 54, 0.88);
-      border-color: rgba(148, 197, 255, 0.4);
-    }
-
-    /* Right-side compact controls */
-    .controls-panel {
-      position: fixed;
-      top: 58px;
-      right: 16px;
-      z-index: 20;
-      width: 268px;
-      max-height: calc(100vh - 80px);
-      overflow-y: auto;
-      background: var(--bg-panel);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-panel);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
-      transition: opacity 0.22s ease, transform 0.22s ease;
-    }
-
-    .controls-panel.collapsed {
+      justify-content: center;
+      padding: 20px;
+      background: rgba(7, 22, 40, 0.38);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       opacity: 0;
       pointer-events: none;
-      transform: translateY(-8px);
+      transition: opacity 0.4s ease;
     }
 
-    .control-group {
+    .scroll-backdrop.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scroll-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-    }
-
-    .control-label {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
+      transform: translateY(40px) scale(0.86);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .control-value {
-      color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-      text-transform: none;
-      letter-spacing: 0;
+    .scroll-backdrop.visible .scroll-wrapper {
+      transform: translateY(0) scale(1);
     }
 
-    .btn-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .btn-row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .pill-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-muted);
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      text-align: center;
-    }
-
-    .pill-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--text-main);
-    }
-
-    .pill-btn.active {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: rgba(56, 189, 248, 0.55);
-      color: #e0f2fe;
-      font-weight: 600;
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      outline: none;
-      cursor: pointer;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #0b1320;
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
-      cursor: pointer;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-main);
-      padding-top: 2px;
-    }
-
-    .switch {
+    /* Wooden/curled top and bottom parchment rollers */
+    .scroll-roller {
+      width: 104%;
+      height: 24px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #e7c996 0%, #c9a165 48%, #9b733e 100%);
+      box-shadow:
+        0 6px 14px rgba(0, 0, 0, 0.32),
+        inset 0 2px 3px rgba(255, 245, 220, 0.65);
       position: relative;
-      width: 36px;
-      height: 20px;
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: 999px;
-      cursor: pointer;
-      border: none;
-      transition: background 0.2s;
+      z-index: 3;
     }
 
-    .switch.on {
-      background: var(--accent);
-    }
-
-    .switch::after {
+    .scroll-roller::before,
+    .scroll-roller::after {
       content: "";
       position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 16px;
-      height: 16px;
+      top: 3px;
+      width: 14px;
+      height: 18px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #8b5e34, #5c3a1e);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3);
+    }
+
+    .scroll-roller::before {
+      left: -6px;
+    }
+
+    .scroll-roller::after {
+      right: -6px;
+    }
+
+    /* Unrolling paper body */
+    .scroll-paper {
+      width: 96%;
+      max-height: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 250, 235, 0.7), transparent 60%),
+        radial-gradient(circle at 80% 85%, rgba(212, 178, 126, 0.35), transparent 55%),
+        linear-gradient(180deg, #f6e7c8 0%, #efe0bd 50%, #e6d2a7 100%);
+      color: #3a2716;
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.35),
+        inset 0 14px 18px -12px rgba(92, 58, 30, 0.4),
+        inset 0 -14px 18px -12px rgba(92, 58, 30, 0.4);
+      border-left: 1px solid rgba(155, 115, 62, 0.35);
+      border-right: 1px solid rgba(155, 115, 62, 0.35);
+      transition: max-height 0.85s cubic-bezier(0.25, 0.9, 0.3, 1);
+      position: relative;
+      z-index: 2;
+    }
+
+    .scroll-backdrop.unrolled .scroll-paper {
+      max-height: 520px;
+    }
+
+    .scroll-content {
+      padding: 28px 30px 26px;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.45s ease 0.35s, transform 0.45s ease 0.35s;
+    }
+
+    .scroll-backdrop.unrolled .scroll-content {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .wax-seal {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 12px;
       border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s;
+      background: radial-gradient(circle at 35% 30%, #d94848, #9e1b24 70%, #6b0f16 100%);
+      box-shadow:
+        0 3px 8px rgba(0, 0, 0, 0.3),
+        inset 0 2px 4px rgba(255, 180, 180, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fbe4c8;
+      font-size: 18px;
+      font-family: Georgia, serif;
+      font-weight: bold;
     }
 
-    .switch.on::after {
-      transform: translateX(16px);
+    .scroll-title {
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #2c1b0e;
+      margin-bottom: 4px;
     }
 
-    .hint-bar {
-      position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 15;
-      background: rgba(10, 15, 24, 0.6);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 11px;
-      color: var(--text-muted);
-      pointer-events: none;
-      white-space: nowrap;
+    .scroll-role {
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7c5634;
+      margin-bottom: 18px;
     }
 
-    @media (max-width: 600px) {
-      .controls-panel {
-        width: calc(100vw - 32px);
-        top: auto;
-        bottom: 48px;
-        right: 16px;
-        max-height: 52vh;
-      }
-      .hint-bar {
-        display: none;
-      }
+    .scroll-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(124, 86, 52, 0.45), transparent);
+      margin-bottom: 18px;
+    }
+
+    .contact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: 22px;
+    }
+
+    .contact-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      /* border-radius: 8px; */
+      /* background: rgba(124, 86, 52, 0.08); */
+      /* border: 1px solid rgba(124, 86, 52, 0.16); */
+      font-size: 13.5px;
+    }
+
+    .contact-label {
+      font-weight: 600;
+      color: #6b4829;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .contact-value {
+      color: #2c1b0e;
+      font-weight: 500;
+      text-decoration: none;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .contact-value:hover {
+      text-decoration: underline;
+    }
+
+    .scroll-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .scroll-btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+      border: 1px solid rgba(92, 58, 30, 0.35);
+    }
+
+    .scroll-btn:active {
+      transform: scale(0.97);
+    }
+
+    .scroll-btn.primary {
+      background: #7c4a2a;
+      color: #fdf6e9;
+      border-color: #5c3419;
+    }
+
+    .scroll-btn.primary:hover {
+      background: #663b1f;
+    }
+
+    .scroll-btn.secondary {
+      background: rgba(255, 255, 255, 0.45);
+      color: #3a2716;
+    }
+
+    .scroll-btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    #copy-email-btn, #bottle-hint {
+      display: none;
     }
   </style>
   <script type="importmap">
@@ -307,81 +296,86 @@
     }
   </script>
 </head>
+
 <body>
   <div id="canvas-container"></div>
 
-  <div class="hud-header">
-    <div class="title-card">
-      <div class="title-row">
-        <h1>Sea in a Bottle</h1>
-        <span class="fps-badge" id="fps-badge">60 FPS</span>
+  <div class="bottle-hint" id="bottle-hint">Click the bottle to open the message</div>
+
+  <div class="scroll-backdrop" id="scroll-backdrop" aria-hidden="true">
+    <div class="scroll-wrapper">
+      <div class="scroll-roller"></div>
+      <div class="scroll-paper">
+        <div class="scroll-content">
+          <!-- <div class="wax-seal">&#9875;</div> -->
+          <h2 class="scroll-title" id="contact-name">Your Name</h2>
+          <div class="scroll-role" id="contact-role"></div>
+          <div class="scroll-divider"></div>
+          <div class="contact-list" id="contact-list"></div>
+          <div class="scroll-actions">
+            <button class="scroll-btn primary" id="copy-email-btn" type="button">Copy Email</button>
+            <button class="scroll-btn secondary" id="close-scroll-btn" type="button">Roll Back Up</button>
+          </div>
+        </div>
       </div>
-      <div class="subtitle" id="voxel-stats">Initializing voxel batches...</div>
+      <div class="scroll-roller"></div>
     </div>
   </div>
-
-  <button class="hud-toggle-btn" id="toggle-hud-btn" type="button">Controls</button>
-
-  <div class="controls-panel" id="controls-panel">
-    <div class="control-group">
-      <div class="control-label">Atmosphere</div>
-      <div class="btn-grid" id="preset-buttons">
-        <button class="pill-btn active" data-preset="trade" type="button">Trade Winds</button>
-        <button class="pill-btn" data-preset="sunset" type="button">Golden Sunset</button>
-        <button class="pill-btn" data-preset="gale" type="button">Brisk Gale</button>
-        <button class="pill-btn" data-preset="moonlit" type="button">Moonlit Storm</button>
-      </div>
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">
-        <span>Wave Height</span>
-        <span class="control-value" id="wave-val">0.48</span>
-      </div>
-      <input type="range" id="wave-slider" min="0.1" max="1.25" step="0.01" value="0.48" />
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">
-        <span>Wind &amp; Sails</span>
-        <span class="control-value" id="wind-val">1.00x</span>
-      </div>
-      <input type="range" id="wind-slider" min="0.2" max="2.4" step="0.05" value="1.0" />
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">Bottle Glass</div>
-      <div class="btn-row-3" id="glass-buttons">
-        <button class="pill-btn active" data-glass="full" type="button">Full</button>
-        <button class="pill-btn" data-glass="cutaway" type="button">Cutaway</button>
-        <button class="pill-btn" data-glass="hidden" type="button">Hidden</button>
-      </div>
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">Camera View</div>
-      <div class="btn-grid" id="camera-buttons">
-        <button class="pill-btn active" data-cam="overview" type="button">Overview</button>
-        <button class="pill-btn" data-cam="bow" type="button">Bow &amp; Prow</button>
-        <button class="pill-btn" data-cam="quarterdeck" type="button">Stern Lantern</button>
-        <button class="pill-btn" data-cam="profile" type="button">Side Profile</button>
-      </div>
-    </div>
-
-    <div class="toggle-row">
-      <span>Auto-Orbit</span>
-      <button class="switch on" id="orbit-switch" type="button" aria-label="Toggle auto-orbit"></button>
-    </div>
-  </div>
-
-  <div class="hint-bar">Drag to orbit &bull; Scroll to zoom &bull; Right-drag to pan</div>
 
   <script type="module">
     import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // -------------------------------------------------------------------------
-    // 1. Renderer, Scene, Camera, Controls
+    // Customize your contact details here:
+    // -------------------------------------------------------------------------
+    const CONTACT_INFO = {
+      name: 'Fermín Coronel',
+      //role: 'Your Role / Creative Developer',
+      email: 'fermin@fermin.com.ar',
+      //website: 'https://yourwebsite.com',
+      //github: 'github.com/yourhandle',
+      //location: 'Your City, Country'
+    };
+
+    // Populate scroll UI
+    document.getElementById('contact-name').textContent = CONTACT_INFO.name;
+    //document.getElementById('contact-role').textContent = CONTACT_INFO.role;
+
+    const contactListEl = document.getElementById('contact-list');
+    const fields = [
+      { label: 'Email', value: CONTACT_INFO.email, href: `mailto:${CONTACT_INFO.email}` },
+      //{ label: 'Website', value: CONTACT_INFO.website.replace(/^https?:\/\//, ''), href: CONTACT_INFO.website },
+      //{ label: 'GitHub', value: CONTACT_INFO.github, href: `https://${CONTACT_INFO.github.replace(/^https?:\/\//, '')}` },
+      //{ label: 'Location', value: CONTACT_INFO.location, href: null }
+    ];
+
+    fields.forEach((f) => {
+      const row = document.createElement('div');
+      row.className = 'contact-item';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'contact-label';
+      lbl.textContent = f.label;
+
+      let valEl;
+      if (f.href) {
+        valEl = document.createElement('a');
+        valEl.href = f.href;
+        valEl.target = '_blank';
+        valEl.rel = 'noopener noreferrer';
+      } else {
+        valEl = document.createElement('span');
+      }
+      valEl.className = 'contact-value';
+      valEl.textContent = f.value;
+
+      row.appendChild(lbl);
+      row.appendChild(valEl);
+      contactListEl.appendChild(row);
+    });
+
+    // -------------------------------------------------------------------------
+    // 1. Renderer, Scene, Camera
     // -------------------------------------------------------------------------
     const container = document.getElementById('canvas-container');
     const renderer = new THREE.WebGLRenderer({
@@ -391,785 +385,424 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(
-      42,
+      45,
       window.innerWidth / window.innerHeight,
       0.1,
-      200
+      400
     );
-    camera.position.set(16, 11.5, 26);
+    camera.position.set(0, 4.2, 13.5);
+    camera.lookAt(0, 0.8, -10);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.target.set(0, -0.5, 0);
-    controls.minDistance = 8;
-    controls.maxDistance = 58;
-    controls.maxPolarAngle = Math.PI * 0.56;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.45;
-
-    // -------------------------------------------------------------------------
-    // 2. Atmosphere & Presets
-    // -------------------------------------------------------------------------
-    const PRESETS = {
-      trade: {
-        skyTop: new THREE.Color(0x0c1b33),
-        skyHorizon: new THREE.Color(0x274c77),
-        skyBottom: new THREE.Color(0x070d18),
-        sunDir: new THREE.Vector3(0.62, 0.72, 0.48).normalize(),
-        sunColor: new THREE.Color(0xfff4dc),
-        ambientColor: new THREE.Color(0x4b749f),
-        waterDeep: new THREE.Color(0x072b47),
-        waterShallow: new THREE.Color(0x1388a8),
-        waterFoam: new THREE.Color(0xeefaff),
-        lanternColor: new THREE.Color(0xffaa33),
-        lanternIntensity: 1.35,
-        waveAmp: 0.48,
-        windSpeed: 1.0,
-        glassTint: new THREE.Color(0x9be7d8)
-      },
-      sunset: {
-        skyTop: new THREE.Color(0x1b112c),
-        skyHorizon: new THREE.Color(0xc96444),
-        skyBottom: new THREE.Color(0x0c0914),
-        sunDir: new THREE.Vector3(-0.75, 0.32, 0.58).normalize(),
-        sunColor: new THREE.Color(0xff9e5e),
-        ambientColor: new THREE.Color(0x6b4560),
-        waterDeep: new THREE.Color(0x0d213d),
-        waterShallow: new THREE.Color(0x1e6c8c),
-        waterFoam: new THREE.Color(0xffdfc2),
-        lanternColor: new THREE.Color(0xffb84d),
-        lanternIntensity: 1.85,
-        waveAmp: 0.42,
-        windSpeed: 0.85,
-        glassTint: new THREE.Color(0x88d4c8)
-      },
-      gale: {
-        skyTop: new THREE.Color(0x111a26),
-        skyHorizon: new THREE.Color(0x3b5266),
-        skyBottom: new THREE.Color(0x080c12),
-        sunDir: new THREE.Vector3(0.4, 0.65, 0.64).normalize(),
-        sunColor: new THREE.Color(0xdbeafe),
-        ambientColor: new THREE.Color(0x495e75),
-        waterDeep: new THREE.Color(0x061e30),
-        waterShallow: new THREE.Color(0x186b7d),
-        waterFoam: new THREE.Color(0xf0f9ff),
-        lanternColor: new THREE.Color(0xff9f2e),
-        lanternIntensity: 1.6,
-        waveAmp: 0.86,
-        windSpeed: 1.75,
-        glassTint: new THREE.Color(0x94d2bd)
-      },
-      moonlit: {
-        skyTop: new THREE.Color(0x030712),
-        skyHorizon: new THREE.Color(0x13223f),
-        skyBottom: new THREE.Color(0x02040a),
-        sunDir: new THREE.Vector3(-0.45, 0.78, -0.42).normalize(),
-        sunColor: new THREE.Color(0xa5c8ff),
-        ambientColor: new THREE.Color(0x243b61),
-        waterDeep: new THREE.Color(0x031124),
-        waterShallow: new THREE.Color(0x0d466b),
-        waterFoam: new THREE.Color(0xcce3ff),
-        lanternColor: new THREE.Color(0xff9d2b),
-        lanternIntensity: 2.7,
-        waveAmp: 0.98,
-        windSpeed: 1.9,
-        glassTint: new THREE.Color(0x7ac7c4)
-      }
-    };
-
+    const sunDir = new THREE.Vector3(0.45, 0.58, -0.68).normalize();
     const sharedUniforms = {
       uTime: { value: 0 },
-      uWaveAmp: { value: PRESETS.trade.waveAmp },
-      uWindSpeed: { value: PRESETS.trade.windSpeed },
-      uSunDir: { value: PRESETS.trade.sunDir.clone() },
-      uSunColor: { value: PRESETS.trade.sunColor.clone() },
-      uAmbientColor: { value: PRESETS.trade.ambientColor.clone() },
-      uWaterDeep: { value: PRESETS.trade.waterDeep.clone() },
-      uWaterShallow: { value: PRESETS.trade.waterShallow.clone() },
-      uWaterFoam: { value: PRESETS.trade.waterFoam.clone() },
-      uLanternPos: { value: new THREE.Vector3(-4.8, 1.3, 0) },
-      uLanternColor: { value: PRESETS.trade.lanternColor.clone() },
-      uLanternIntensity: { value: PRESETS.trade.lanternIntensity },
-      uShipPos: { value: new THREE.Vector3(0.5, -1.2, 0) },
-      uGlassTint: { value: PRESETS.trade.glassTint.clone() },
-      uSkyTop: { value: PRESETS.trade.skyTop.clone() },
-      uSkyHorizon: { value: PRESETS.trade.skyHorizon.clone() },
-      uSkyBottom: { value: PRESETS.trade.skyBottom.clone() }
+      uSunDir: { value: sunDir },
+      uBottlePos: { value: new THREE.Vector2(1.8, 5.2) },
+      uBottleInvMatrix: { value: new THREE.Matrix4() }
     };
 
     // -------------------------------------------------------------------------
-    // 3. Atmospheric Sky Dome (Custom Shader)
+    // 2. Bright Sunny Day Sky Dome + Procedural Clouds (Custom Shader)
     // -------------------------------------------------------------------------
-    const skyGeo = new THREE.SphereGeometry(95, 32, 20);
+    const skyGeo = new THREE.SphereGeometry(240, 32, 24);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uSkyTop: sharedUniforms.uSkyTop,
-        uSkyHorizon: sharedUniforms.uSkyHorizon,
-        uSkyBottom: sharedUniforms.uSkyBottom,
-        uSunDir: sharedUniforms.uSunDir,
-        uSunColor: sharedUniforms.uSunColor
+        uTime: sharedUniforms.uTime,
+        uSunDir: sharedUniforms.uSunDir
       },
       vertexShader: /* glsl */ `
-        varying vec3 vWorldDir;
+        varying vec3 vDir;
         void main() {
           vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldDir = normalize(wp.xyz);
+          vDir = normalize(wp.xyz);
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform vec3 uSkyTop;
-        uniform vec3 uSkyHorizon;
-        uniform vec3 uSkyBottom;
+        uniform float uTime;
         uniform vec3 uSunDir;
-        uniform vec3 uSunColor;
-        varying vec3 vWorldDir;
+        varying vec3 vDir;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p *= 2.04;
+            a *= 0.5;
+          }
+          return v;
+        }
 
         void main() {
-          vec3 dir = normalize(vWorldDir);
-          float h = dir.y;
-          vec3 col = h >= 0.0
-            ? mix(uSkyHorizon, uSkyTop, pow(clamp(h, 0.0, 1.0), 0.55))
-            : mix(uSkyHorizon, uSkyBottom, pow(clamp(-h, 0.0, 1.0), 0.45));
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y, 0.0, 1.0);
 
-          float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
-          col += uSunColor * pow(sunAmt, 24.0) * 0.35;
-          col += uSunColor * pow(sunAmt, 260.0) * 0.85;
+          vec3 zenith = vec3(0.16, 0.52, 0.89);
+          vec3 horizon = vec3(0.68, 0.88, 0.99);
+          vec3 sky = mix(horizon, zenith, pow(h, 0.55));
+          if (d.y < 0.0) {
+            vec3 underwater = vec3(0.015, 0.22, 0.40);
+            sky = mix(horizon, underwater, smoothstep(0.0, -0.14, d.y));
+          }
 
-          gl_FragColor = vec4(col, 1.0);
+          // Bright sun disc & warm halo
+          float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
+          sky += vec3(1.0, 0.94, 0.78) * pow(sunDot, 16.0) * 0.35;
+          sky += vec3(1.0, 0.98, 0.90) * pow(sunDot, 380.0) * 1.4;
+
+          // Soft sunlit clouds above horizon
+          if (d.y > 0.03) {
+            vec2 cloudUv = d.xz / (d.y + 0.18) * 1.4 + vec2(uTime * 0.012, uTime * 0.005);
+            float c = fbm(cloudUv);
+            float cloudMask = smoothstep(0.50, 0.78, c) * smoothstep(0.03, 0.22, d.y);
+            vec3 cloudCol = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.98, 0.94), pow(sunDot, 4.0));
+            sky = mix(sky, cloudCol, cloudMask * 0.72);
+          }
+
+          gl_FragColor = vec4(sky, 1.0);
         }
       `
     });
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
     // -------------------------------------------------------------------------
-    // 4. Bottle Profile Math (Horizontal along X-axis)
+    // 3. Realistic Animated Ocean + Sun Glitter (Single-Draw-Call Shader)
     // -------------------------------------------------------------------------
-    function bottleOuterRadius(x) {
-      if (x < -17.4) return 0.0;
-      if (x < -16.4) {
-        const t = (x + 17.4) / 1.0;
-        return 7.6 + Math.sin(t * Math.PI * 0.5) * 1.0;
-      }
-      if (x <= 7.2) {
-        return 8.6;
-      }
-      if (x <= 12.6) {
-        const t = (x - 7.2) / 5.4;
-        const s = t * t * (3.0 - 2.0 * t);
-        return THREE.MathUtils.lerp(8.6, 2.75, s);
-      }
-      if (x <= 17.0) {
-        return 2.75;
-      }
-      if (x <= 18.2) {
-        const t = (x - 17.0) / 1.2;
-        return 2.75 + Math.sin(t * Math.PI) * 0.55;
-      }
-      return 0.0;
-    }
+    const oceanGeo = new THREE.PlaneGeometry(260, 260, 220, 220);
+    oceanGeo.rotateX(-Math.PI / 2);
 
-    function bottleInnerRadius(x) {
-      const r = bottleOuterRadius(x);
-      return Math.max(0.0, r - 0.42);
-    }
-
-    // -------------------------------------------------------------------------
-    // 5. Shared Voxel Shader Factory (Crisp Bevel AO + Sun + Lantern)
-    // -------------------------------------------------------------------------
-    function createVoxelShaderMaterial({
-      isOcean = false,
-      isSail = false,
-      transparent = false
-    } = {}) {
-      const uniforms = {
+    const oceanMat = new THREE.ShaderMaterial({
+      uniforms: {
         uTime: sharedUniforms.uTime,
-        uWaveAmp: sharedUniforms.uWaveAmp,
-        uWindSpeed: sharedUniforms.uWindSpeed,
         uSunDir: sharedUniforms.uSunDir,
-        uSunColor: sharedUniforms.uSunColor,
-        uAmbientColor: sharedUniforms.uAmbientColor,
-        uWaterDeep: sharedUniforms.uWaterDeep,
-        uWaterShallow: sharedUniforms.uWaterShallow,
-        uWaterFoam: sharedUniforms.uWaterFoam,
-        uLanternPos: sharedUniforms.uLanternPos,
-        uLanternColor: sharedUniforms.uLanternColor,
-        uLanternIntensity: sharedUniforms.uLanternIntensity,
-        uShipPos: sharedUniforms.uShipPos
-      };
-
-      const vertexShader = /* glsl */ `
-        attribute vec3 aColor;
-        attribute vec4 aExtra;
-
+        uBottlePos: sharedUniforms.uBottlePos,
+        uBottleInvMatrix: sharedUniforms.uBottleInvMatrix
+      },
+      vertexShader: /* glsl */ `
         uniform float uTime;
-        uniform float uWaveAmp;
-        uniform float uWindSpeed;
-        uniform vec3 uShipPos;
-
-        varying vec3 vColor;
-        varying vec3 vNormal;
+        uniform vec2 uBottlePos;
         varying vec3 vWorldPos;
-        varying vec2 vUv;
-        varying vec4 vExtra;
+        varying vec3 vNormal;
         varying float vWaveCrest;
 
-        ${isOcean ? /* glsl */ `
-        float waveHeight(vec2 xz, float t, float amp) {
-          float w1 = sin(xz.x * 0.48 + t * 2.1 + xz.y * 0.14) * 0.52;
-          float w2 = cos(xz.x * 0.85 - t * 2.75 + xz.y * 0.62) * 0.28;
-          float w3 = sin((xz.x + xz.y) * 1.45 + t * 3.6) * 0.14;
-          return (w1 + w2 + w3) * amp;
+        float wave(vec2 worldXZ, float t) {
+          float w1 = sin(worldXZ.x * 0.28 + t * 1.55 + worldXZ.y * 0.12) * 0.32;
+          float w2 = cos(worldXZ.x * 0.52 - t * 2.1 + worldXZ.y * 0.44) * 0.18;
+          float w3 = sin((worldXZ.x + worldXZ.y) * 0.95 + t * 2.7) * 0.08;
+          float w4 = cos((worldXZ.x * 1.4 - worldXZ.y * 1.1) + t * 3.1) * 0.035;
+
+          // Water displacement & concentric ripples around the floating bottle
+          float d = length(worldXZ - uBottlePos);
+          float hullDip = -0.22 * exp(-d * d * 2.4);
+          float meniscus = 0.13 * exp(-(d - 0.96) * (d - 0.96) * 7.5);
+          float ripples = sin(d * 8.5 - t * 3.8) * exp(-d * 0.52) * 0.055 * smoothstep(0.4, 1.1, d);
+
+          return w1 + w2 + w3 + w4 + hullDip + meniscus + ripples;
         }
-        ` : ''}
 
         void main() {
-          vColor = aColor;
-          vUv = uv;
-          vExtra = aExtra;
-          vWaveCrest = 0.0;
+          vec3 pos = position;
+          vec4 baseWp = modelMatrix * vec4(pos, 1.0);
+          float h = wave(baseWp.xz, uTime);
+          pos.y += h;
 
-          vec3 localPos = position;
-          vec3 localNormal = normal;
+          // Finite-difference normal (includes bottle displacement & ripples)
+          float eps = 0.18;
+          float hx = wave(baseWp.xz + vec2(eps, 0.0), uTime);
+          float hz = wave(baseWp.xz + vec2(0.0, eps), uTime);
+          vec3 n = normalize(vec3(h - hx, eps, h - hz));
 
-          #ifdef USE_INSTANCING
-            mat4 instMat = instanceMatrix;
-          #else
-            mat4 instMat = mat4(1.0);
-          #endif
+          vec4 wp = modelMatrix * vec4(pos, 1.0);
+          vWorldPos = wp.xyz;
+          vNormal = normalize(mat3(modelMatrix) * n);
+          vWaveCrest = smoothstep(0.16, 0.50, h);
 
-          vec4 worldPos = modelMatrix * instMat * vec4(localPos, 1.0);
-
-          ${isOcean ? /* glsl */ `
-            vec3 instCenter = (modelMatrix * instMat * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-            float h = waveHeight(instCenter.xz, uTime, uWaveAmp);
-            float surfaceMask = aExtra.y;
-            worldPos.y += h * surfaceMask;
-
-            float distShip = length((instCenter.xz - uShipPos.xz) * vec2(0.55, 1.15));
-            float wake = sin(distShip * 3.2 - uTime * 4.2) * exp(-distShip * 0.38) * 0.22 * uWaveAmp;
-            worldPos.y += wake * surfaceMask;
-
-            vWaveCrest = clamp((h / max(uWaveAmp, 0.001)) * 0.5 + 0.5 + wake * 1.4, 0.0, 1.0) * surfaceMask;
-          ` : ''}
-
-          ${isSail ? /* glsl */ `
-            float windW = aExtra.y;
-            float phase = aExtra.z;
-            float gust = sin(uTime * 2.6 * uWindSpeed + phase + worldPos.y * 0.55) * 0.5 + 0.5;
-            float flutter = sin(uTime * 6.5 * uWindSpeed + worldPos.z * 2.2 + worldPos.y * 1.4) * 0.045;
-            worldPos.x += (gust * 0.16 * uWindSpeed + flutter) * windW;
-            worldPos.z += flutter * 0.5 * windW;
-          ` : ''}
-
-          vec3 worldNormal = normalize(mat3(modelMatrix) * mat3(instMat) * localNormal);
-          vNormal = worldNormal;
-          vWorldPos = worldPos.xyz;
-          gl_Position = projectionMatrix * viewMatrix * worldPos;
+          gl_Position = projectionMatrix * viewMatrix * wp;
         }
-      `;
-
-      const fragmentShader = /* glsl */ `
+      `,
+      fragmentShader: /* glsl */ `
         uniform float uTime;
         uniform vec3 uSunDir;
-        uniform vec3 uSunColor;
-        uniform vec3 uAmbientColor;
-        uniform vec3 uWaterDeep;
-        uniform vec3 uWaterShallow;
-        uniform vec3 uWaterFoam;
-        uniform vec3 uLanternPos;
-        uniform vec3 uLanternColor;
-        uniform float uLanternIntensity;
-        uniform vec3 uShipPos;
-
-        varying vec3 vColor;
-        varying vec3 vNormal;
+        uniform vec2 uBottlePos;
+        uniform mat4 uBottleInvMatrix;
         varying vec3 vWorldPos;
-        varying vec2 vUv;
-        varying vec4 vExtra;
+        varying vec3 vNormal;
         varying float vWaveCrest;
 
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        // High-frequency micro-ripple normal perturbation for realistic water chop
+        vec3 rippleNormal(vec2 xz, float t, float distFade) {
+          vec2 p1 = xz * 1.65 + vec2(t * 0.65, -t * 0.42);
+          vec2 p2 = xz * 3.40 + vec2(-t * 0.85, t * 0.72);
+          vec2 p3 = xz * 7.20 + vec2(t * 1.15, t * 0.55);
+
+          float nx = (vnoise(p1) - 0.5) * 0.28 + (vnoise(p2) - 0.5) * 0.22 + (vnoise(p3) - 0.5) * 0.14;
+          float nz = (vnoise(p1 + 17.3) - 0.5) * 0.28 + (vnoise(p2 + 31.7) - 0.5) * 0.22 + (vnoise(p3 + 53.1) - 0.5) * 0.14;
+
+          return normalize(vec3(nx * distFade, 1.0, nz * distFade));
+        }
+
         void main() {
-          vec3 N = normalize(vNormal);
+          // Cut out the ocean plane inside the bottle's 3D hull so the interior stays dry
+          vec3 bPos = (uBottleInvMatrix * vec4(vWorldPos, 1.0)).xyz;
+          if (bPos.y > -1.65 && bPos.y < 1.30) {
+            float rLocal = bPos.y < 0.45 ? 0.85 : mix(0.85, 0.31, clamp((bPos.y - 0.45) / 0.85, 0.0, 1.0));
+            if (length(bPos.xz) < rLocal - 0.015) {
+              discard;
+            }
+          }
+
+          float camDist = length(cameraPosition - vWorldPos);
+          float detailFade = clamp(1.0 - camDist / 110.0, 0.18, 1.0);
+
+          vec3 microN = rippleNormal(vWorldPos.xz, uTime, detailFade);
+          vec3 N = normalize(mix(vNormal, microN, 0.52));
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 L = normalize(uSunDir);
 
-          vec2 edge = min(vUv, 1.0 - vUv);
-          float minEdge = min(edge.x, edge.y);
-          float bevelAO = mix(0.76, 1.03, smoothstep(0.0, 0.14, minEdge));
+          // Physically inspired Fresnel reflection
+          float NdotV = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 4.2);
 
-          vec3 baseAlbedo = vColor;
+          // Deep ocean body + subsurface turquoise scattering on sunlit wave crests
+          vec3 deepNavy = vec3(0.012, 0.14, 0.31);
+          vec3 midOcean = vec3(0.025, 0.34, 0.52);
+          vec3 sssTeal = vec3(0.06, 0.62, 0.66);
 
-          ${isOcean ? /* glsl */ `
-            float depthT = clamp((vWorldPos.y + 7.5) / 6.5, 0.0, 1.0);
-            baseAlbedo = mix(uWaterDeep, uWaterShallow, depthT);
+          float backLit = pow(max(dot(V, -L), 0.0), 3.0);
+          float sss = (vWaveCrest * 0.7 + backLit * 0.55) * max(dot(N, L) * 0.5 + 0.5, 0.0);
 
-            float distWake = length((vWorldPos.xz - (uShipPos.xz + vec2(-0.8, 0.0))) * vec2(0.45, 1.25));
-            float wakeFoam = smoothstep(2.4, 0.7, distWake) * 0.45;
-            float crestFoam = smoothstep(0.74, 0.96, vWaveCrest) * 0.78;
-            float foamMask = clamp(crestFoam + wakeFoam * vExtra.y, 0.0, 1.0);
-            baseAlbedo = mix(baseAlbedo, uWaterFoam, foamMask);
+          vec3 waterBody = mix(deepNavy, midOcean, clamp(N.y * 0.65 + vWaveCrest * 0.35, 0.0, 1.0));
+          waterBody = mix(waterBody, sssTeal, clamp(sss * 0.65, 0.0, 0.75));
 
-            float caustic = sin(vWorldPos.x * 2.4 + uTime * 2.2) * cos(vWorldPos.z * 2.4 - uTime * 1.9);
-            baseAlbedo += vec3(0.04, 0.09, 0.11) * max(caustic, 0.0) * depthT;
-          ` : ''}
+          // Sky reflection color
+          vec3 R = reflect(-V, N);
+          float skyGrad = clamp(R.y, 0.0, 1.0);
+          vec3 skyReflect = mix(vec3(0.68, 0.88, 0.99), vec3(0.18, 0.54, 0.90), pow(skyGrad, 0.6));
 
-          float NdotL = max(dot(N, L), 0.0);
-          float hemi = N.y * 0.5 + 0.5;
-          vec3 ambient = mix(uAmbientColor * 0.45, uAmbientColor * 1.05, hemi);
-          vec3 lit = baseAlbedo * (ambient + uSunColor * NdotL * 0.95);
+          vec3 waterCol = mix(waterBody, skyReflect, clamp(fresnel * 0.85, 0.0, 0.92));
 
+          // Sparkling Sun Glitter Path (sharp specular + dancing micro-glints)
           vec3 H = normalize(L + V);
-          float specPow = ${isOcean ? '64.0' : '24.0'};
-          float specStr = ${isOcean ? '0.65' : '0.12'};
-          float spec = pow(max(dot(N, H), 0.0), specPow) * specStr;
-          lit += uSunColor * spec;
+          float NdotH = max(dot(N, H), 0.0);
 
-          ${isSail ? /* glsl */ `
-            float backLight = pow(max(dot(-V, L), 0.0), 3.0) * 0.28;
-            lit += baseAlbedo * uSunColor * backLight;
-          ` : ''}
+          float sunCore = pow(NdotH, 480.0) * 3.8;
+          float sunHalo = pow(NdotH, 42.0) * 0.32;
 
-          vec3 toLantern = uLanternPos - vWorldPos;
-          float lDist = length(toLantern);
-          float lAtten = 1.0 / (1.0 + lDist * lDist * 0.065);
-          float lDiff = max(dot(N, normalize(toLantern)), 0.15);
-          lit += baseAlbedo * uLanternColor * lDiff * lAtten * uLanternIntensity;
+          // Individual diamond-like sun glints dancing across wavelets
+          vec2 glintCell = vWorldPos.xz * 4.5 + vec2(uTime * 0.9, -uTime * 0.7);
+          float sparkleNoise = vnoise(glintCell * 2.2) * vnoise(glintCell * 4.7 + 19.1);
+          float glintCone = smoothstep(0.935, 0.996, NdotH);
+          float sunGlitter = smoothstep(0.28, 0.62, sparkleNoise) * glintCone * 4.6;
 
-          float emissive = ${isOcean ? '0.0' : 'vExtra.x'};
-          lit += baseAlbedo * emissive * 1.65;
+          waterCol += vec3(1.0, 0.97, 0.86) * (sunCore + sunHalo + sunGlitter);
 
-          ${isOcean ? /* glsl */ `
-            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.5);
-            lit += uSunColor * fresnel * 0.16;
-          ` : ''}
+          // Organic FBM seafoam on wave crests
+          float foamNoise = vnoise(vWorldPos.xz * 1.8 + vec2(uTime * 0.35, -uTime * 0.25)) * 0.6
+                          + vnoise(vWorldPos.xz * 4.6 - vec2(uTime * 0.5, uTime * 0.4)) * 0.4;
+          float foam = smoothstep(0.56, 0.92, vWaveCrest * 0.75 + foamNoise * 0.45) * 0.52 * detailFade;
 
-          lit *= bevelAO;
+          // Frothy contact foam where the bottle displaces the water
+          float dBottle = length(vWorldPos.xz - uBottlePos);
+          float contactRing = exp(-(dBottle - 0.92) * (dBottle - 0.92) * 14.0);
+          float contactFoam = contactRing * (0.45 + 0.55 * foamNoise);
+          foam = clamp(foam + contactFoam * 0.75, 0.0, 0.95);
 
-          float alpha = ${isOcean ? 'mix(0.86, 0.97, clamp(vExtra.y + 0.35, 0.0, 1.0))' : '1.0'};
-          gl_FragColor = vec4(lit, alpha);
+          waterCol = mix(waterCol, vec3(0.94, 0.98, 1.0), foam);
+
+          // Atmospheric horizon blend
+          float dist = length(vWorldPos.xz);
+          float fog = smoothstep(45.0, 128.0, dist);
+          vec3 horizonCol = vec3(0.68, 0.88, 0.99);
+          waterCol = mix(waterCol, horizonCol, fog);
+
+          gl_FragColor = vec4(waterCol, 1.0);
         }
-      `;
-
-      return new THREE.ShaderMaterial({
-        uniforms,
-        vertexShader,
-        fragmentShader,
-        transparent
-      });
-    }
-
-    function buildVoxelBatch(voxels, voxelSize, material) {
-      const geo = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
-      const count = voxels.length;
-      const mesh = new THREE.InstancedMesh(geo, material, count);
-
-      const colors = new Float32Array(count * 3);
-      const extras = new Float32Array(count * 4);
-      const dummy = new THREE.Object3D();
-      const tmpColor = new THREE.Color();
-
-      for (let i = 0; i < count; i++) {
-        const v = voxels[i];
-        dummy.position.set(v.x, v.y, v.z);
-        if (v.rx || v.ry || v.rz) {
-          dummy.rotation.set(v.rx || 0, v.ry || 0, v.rz || 0);
-        } else {
-          dummy.rotation.set(0, 0, 0);
-        }
-        const s = v.scale || 1.0;
-        dummy.scale.set(v.sx || s, v.sy || s, v.sz || s);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-
-        tmpColor.setHex(v.c);
-        colors[i * 3] = tmpColor.r;
-        colors[i * 3 + 1] = tmpColor.g;
-        colors[i * 3 + 2] = tmpColor.b;
-
-        extras[i * 4] = v.e0 || 0;
-        extras[i * 4 + 1] = v.e1 || 0;
-        extras[i * 4 + 2] = v.e2 || 0;
-        extras[i * 4 + 3] = v.e3 || 0;
-      }
-
-      geo.setAttribute('aColor', new THREE.InstancedBufferAttribute(colors, 3));
-      geo.setAttribute('aExtra', new THREE.InstancedBufferAttribute(extras, 4));
-      mesh.instanceMatrix.needsUpdate = true;
-      return mesh;
-    }
-
-    // -------------------------------------------------------------------------
-    // 6. Build Ocean Voxels (Bounded Inside Bottle)
-    // -------------------------------------------------------------------------
-    const oceanVoxels = [];
-    const oceanStep = 0.48;
-    const waterSurfaceY = -1.25;
-
-    for (let x = -16.0; x <= 11.2; x += oceanStep) {
-      const rMax = bottleInnerRadius(x) - 0.28;
-      if (rMax <= 0.5) continue;
-
-      for (let z = -rMax; z <= rMax; z += oceanStep) {
-        const maxDepthY = -Math.sqrt(Math.max(0, rMax * rMax - z * z));
-        if (maxDepthY > waterSurfaceY - 0.2) continue;
-
-        oceanVoxels.push({
-          x,
-          y: waterSurfaceY,
-          z,
-          c: 0x1388a8,
-          e0: waterSurfaceY,
-          e1: 1.0,
-          e2: 0.0,
-          e3: Math.random() * 6.28
-        });
-
-        if (waterSurfaceY - oceanStep > maxDepthY + 0.15) {
-          oceanVoxels.push({
-            x,
-            y: waterSurfaceY - oceanStep,
-            z,
-            c: 0x0c5f80,
-            e0: waterSurfaceY - oceanStep,
-            e1: 0.55,
-            e2: 0.0,
-            e3: 0.0
-          });
-        }
-
-        for (let y = waterSurfaceY - oceanStep * 2; y >= maxDepthY; y -= oceanStep) {
-          const distFromWall = rMax - Math.sqrt(y * y + z * z);
-          if (distFromWall < oceanStep * 1.35 || y < maxDepthY + oceanStep * 1.1) {
-            oceanVoxels.push({
-              x,
-              y,
-              z,
-              c: 0x083858,
-              e0: y,
-              e1: 0.05,
-              e2: 0.0,
-              e3: 0.0
-            });
-          }
-        }
-      }
-    }
-
-    const oceanMat = createVoxelShaderMaterial({ isOcean: true, transparent: true });
-    const oceanMesh = buildVoxelBatch(oceanVoxels, oceanStep * 0.98, oceanMat);
+      `
+    });
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.position.set(0, 0, -40);
     scene.add(oceanMesh);
 
     // -------------------------------------------------------------------------
-    // 7. Build Multi-Masted Voxel Sailing Ship (Hull + Masts + Sails)
+    // 4. Lighting for Bottle, Cork & Rolled Paper
     // -------------------------------------------------------------------------
-    const shipGroup = new THREE.Group();
-    scene.add(shipGroup);
+    const hemiLight = new THREE.HemisphereLight(0xdbf0ff, 0x1b5e7a, 1.15);
+    scene.add(hemiLight);
 
-    const hullVoxels = [];
-    const sailVoxels = [];
-    const sv = 0.28;
-
-    function addHull(gx, gy, gz, color, emissive = 0, sx = 1, sy = 1, sz = 1) {
-      hullVoxels.push({
-        x: gx * sv,
-        y: gy * sv,
-        z: gz * sv,
-        c: color,
-        e0: emissive,
-        sx,
-        sy,
-        sz
-      });
-    }
-
-    function addSail(gx, gy, gz, color, windWeight = 1.0, phase = 0.0) {
-      sailVoxels.push({
-        x: gx * sv,
-        y: gy * sv,
-        z: gz * sv,
-        c: color,
-        e0: 0,
-        e1: windWeight,
-        e2: phase
-      });
-    }
-
-    const C_KEEL = 0x3b2314;
-    const C_HULL_DARK = 0x5c361e;
-    const C_HULL_MID = 0x7c4a2a;
-    const C_DECK = 0xc49562;
-    const C_GOLD = 0xf5b942;
-    const C_TRIM = 0x9b2c2c;
-    const C_MAST = 0x4e2e1a;
-    const C_CANNON = 0x222831;
-    const C_LANTERN = 0xffcf5c;
-    const C_SAIL_1 = 0xfbf5e6;
-    const C_SAIL_2 = 0xeadbc0;
-    const C_FLAG = 0xd9383a;
-
-    for (let gx = -18; gx <= 19; gx++) {
-      let halfW = 5;
-      if (gx < -14) halfW = 4;
-      else if (gx > 8) {
-        const t = (gx - 8) / 12;
-        halfW = Math.max(0, Math.round(5 * (1 - t * t)));
-      }
-
-      let deckY = 3;
-      if (gx <= -10) deckY = 5;
-      else if (gx <= -6) deckY = 4;
-      else if (gx >= 12) deckY = 4;
-
-      for (let gy = -2; gy <= deckY; gy++) {
-        const taper = gy < 0 ? Math.max(1, Math.abs(gy) + 1) : 0;
-        const w = Math.max(0, halfW - taper);
-
-        for (let gz = -w; gz <= w; gz++) {
-          const isOuter = Math.abs(gz) === w || gx === -18 || gx >= 18;
-          const isDeck = gy === deckY;
-
-          if (gy === -2 && Math.abs(gz) <= 1) {
-            addHull(gx, gy, gz, C_KEEL);
-          } else if (isOuter) {
-            let col = gy <= 0 ? C_KEEL : gy <= 2 ? C_HULL_DARK : C_HULL_MID;
-            if (gy === deckY && gx % 2 === 0) col = C_HULL_DARK;
-            if (gy === deckY - 1 && (gx <= -10 || gx >= 12)) col = C_GOLD;
-            if (gy === 2 && gx >= -6 && gx <= 8 && gx % 4 === 0 && Math.abs(gz) === w) {
-              addHull(gx, gy, gz + Math.sign(gz) * 0.45, C_CANNON, 0, 0.7, 0.7, 1.1);
-            }
-            addHull(gx, gy, gz, col);
-          } else if (isDeck) {
-            addHull(gx, gy, gz, C_DECK);
-          }
-        }
-      }
-
-      if (halfW >= 2) {
-        addHull(gx, deckY + 1, -halfW, C_HULL_DARK);
-        addHull(gx, deckY + 1, halfW, C_HULL_DARK);
-      }
-    }
-
-    for (let gz = -3; gz <= 3; gz++) {
-      addHull(-19, 4, gz, C_GOLD);
-      if (Math.abs(gz) % 2 === 1) {
-        addHull(-19, 5, gz, C_LANTERN, 1.0);
-      } else {
-        addHull(-19, 5, gz, C_HULL_DARK);
-      }
-      addHull(-19, 6, gz, C_TRIM);
-    }
-    addHull(-19, 7, 0, C_MAST);
-    addHull(-19, 8, 0, C_LANTERN, 1.35);
-
-    for (let i = 0; i <= 8; i++) {
-      const bx = 18 + i;
-      const by = 4 + Math.floor(i * 0.45);
-      addHull(bx, by, 0, C_MAST);
-    }
-    addHull(20, 3, 0, C_GOLD);
-    addHull(21, 4, 0, C_GOLD);
-
-    for (let gx = -9; gx <= -6; gx++) {
-      for (let gz = -2; gz <= 2; gz++) {
-        addHull(gx, 4, gz, C_HULL_MID);
-      }
-    }
-    addHull(-11, 6, 0, C_GOLD);
-
-    function buildMast(mx, baseDeckY, topY, yardConfigs, hasSpanker = false) {
-      for (let y = baseDeckY; y <= topY; y++) {
-        addHull(mx, y, 0, C_MAST);
-      }
-
-      const nestY = Math.floor(baseDeckY + (topY - baseDeckY) * 0.56);
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
-          addHull(mx + dx, nestY, dz, C_HULL_DARK);
-        }
-      }
-
-      yardConfigs.forEach((yc, idx) => {
-        const { y, halfSpan, height } = yc;
-        for (let z = -halfSpan; z <= halfSpan; z++) {
-          addHull(mx, y, z, C_MAST);
-          for (let sy = 1; sy <= height; sy++) {
-            const vFrac = sy / height;
-            const belly = Math.sin(vFrac * Math.PI) * 1.45;
-            const spanCurve = Math.cos((z / halfSpan) * Math.PI * 0.45);
-            const curveX = belly * spanCurve;
-            const col = Math.abs(z) % 2 === 0 ? C_SAIL_1 : C_SAIL_2;
-            const windW = Math.sin(vFrac * Math.PI) * 0.85 + 0.15;
-            addSail(mx + 0.55 + curveX, y - sy, z, col, windW, idx * 1.1 + mx * 0.2);
-          }
-        }
-      });
-
-      if (hasSpanker) {
-        for (let i = 1; i <= 7; i++) {
-          const sx = mx - i * 0.75;
-          const topS = baseDeckY + 7 + Math.floor(i * 0.35);
-          const botS = baseDeckY + 2;
-          for (let y = botS; y <= topS; y++) {
-            const zCurve = Math.sin((i / 7) * Math.PI) * 0.65;
-            addSail(sx, y, zCurve, C_SAIL_1, (i / 7) * 0.9, 2.2);
-          }
-        }
-      }
-
-      for (let f = 1; f <= 4; f++) {
-        addSail(mx - f * 0.75, topY, 0, f === 1 ? C_GOLD : C_FLAG, f * 0.35, mx * 0.3 + f);
-      }
-    }
-
-    buildMast(9, 4, 24, [
-      { y: 17, halfSpan: 5, height: 6 },
-      { y: 22, halfSpan: 3, height: 4 }
-    ]);
-
-    buildMast(0, 3, 27, [
-      { y: 18, halfSpan: 6, height: 7 },
-      { y: 24, halfSpan: 4, height: 5 }
-    ]);
-
-    buildMast(-10, 5, 22, [
-      { y: 19, halfSpan: 3, height: 4 }
-    ], true);
-
-    for (let j = 1; j <= 6; j++) {
-      const jx = 12 + j * 1.25;
-      const jTop = 18 - j * 1.8;
-      for (let y = 7; y <= jTop; y++) {
-        addSail(jx, y, 0.25, C_SAIL_1, 0.7, j * 0.4);
-      }
-    }
-
-    const hullMat = createVoxelShaderMaterial({ isOcean: false, isSail: false });
-    const sailMat = createVoxelShaderMaterial({ isOcean: false, isSail: true });
-
-    const hullMesh = buildVoxelBatch(hullVoxels, sv * 1.02, hullMat);
-    const sailMesh = buildVoxelBatch(sailVoxels, sv * 1.01, sailMat);
-
-    shipGroup.add(hullMesh);
-    shipGroup.add(sailMesh);
-    shipGroup.position.set(0.5, waterSurfaceY - 0.05, 0);
+    const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.85);
+    sunLight.position.copy(sunDir).multiplyScalar(30);
+    scene.add(sunLight);
 
     // -------------------------------------------------------------------------
-    // 8. Props: Wooden Cradle Stand, Cork & Wax Seal, Seabed Coral
+    // 5. Floating Bottle + Cork + Rolled Paper Inside (Bottom-Right Placement)
     // -------------------------------------------------------------------------
-    const propVoxels = [];
-    const pv = 0.42;
+    const bottleAnchor = new THREE.Group();
+    scene.add(bottleAnchor);
 
-    function addProp(x, y, z, c, emissive = 0, scale = 1.0) {
-      propVoxels.push({ x, y, z, c, e0: emissive, scale });
-    }
+    const bottleGroup = new THREE.Group();
+    bottleAnchor.add(bottleGroup);
 
-    const standXs = [-10.5, 3.5];
-    for (const sx of standXs) {
-      for (let z = -6.8; z <= 6.8; z += pv) {
-        const cradleY = -Math.sqrt(Math.max(0, 8.85 * 8.85 - z * z));
-        const topY = Math.min(-6.8, cradleY);
-        for (let y = -10.2; y <= topY; y += pv) {
-          const isBase = y < -9.5;
-          const isRim = Math.abs(z) > 6.2;
-          addProp(sx, y, z, isBase ? 0x3a2010 : isRim ? 0x54301a : 0x472815);
-        }
-      }
-    }
-    for (let x = -11.0; x <= 4.0; x += pv) {
-      addProp(x, -9.8, -4.2, 0x3a2010);
-      addProp(x, -9.8, 4.2, 0x3a2010);
-    }
-    for (let x = -5.2; x <= -1.8; x += pv * 0.85) {
-      for (let y = -9.9; y <= -9.1; y += pv * 0.85) {
-        addProp(x, y, 4.55, 0xd4a338);
-      }
-    }
+    // Bottle outer profile (upright along Y)
+    const profile = [
+      new THREE.Vector2(0.0, -1.55),
+      new THREE.Vector2(0.72, -1.55),
+      new THREE.Vector2(0.84, -1.42),
+      new THREE.Vector2(0.86, 0.45),
+      new THREE.Vector2(0.76, 0.85),
+      new THREE.Vector2(0.32, 1.28),
+      new THREE.Vector2(0.30, 1.85),
+      new THREE.Vector2(0.38, 1.94),
+      new THREE.Vector2(0.38, 2.04),
+      new THREE.Vector2(0.28, 2.04)
+    ];
 
-    for (let x = 14.4; x <= 19.1; x += pv) {
-      const rCork = x > 17.5 ? 2.55 : 2.25;
-      for (let y = -rCork; y <= rCork; y += pv) {
-        for (let z = -rCork; z <= rCork; z += pv) {
-          const d = Math.sqrt(y * y + z * z);
-          if ((d <= rCork && d >= rCork - pv * 1.45) || x > 18.6) {
-            const isWax = x > 18.2;
-            const corkCol = Math.floor(x * 3 + y * 5) % 3 === 0 ? 0xb07d4f : 0xc69263;
-            addProp(x, y, z, isWax ? 0x9e1b24 : corkCol);
-          }
-        }
-      }
-    }
-
-    for (let x = -15.0; x <= 9.0; x += 0.65) {
-      const rMax = bottleInnerRadius(x) - 0.55;
-      if (rMax < 3.0) continue;
-      for (let z = -3.6; z <= 3.6; z += 0.65) {
-        const bottomY = -Math.sqrt(Math.max(0, rMax * rMax - z * z)) + 0.35;
-        if (Math.sin(x * 1.7 + z * 2.3) > 0.15) {
-          addProp(x, bottomY, z, 0xd4b886, 0, 1.05);
-        }
-        if (Math.sin(x * 3.1 - z * 4.7) > 0.86) {
-          const coralCols = [0xe05d6f, 0xf2994a, 0x9b51e0, 0x56ccf2];
-          const col = coralCols[Math.abs(Math.floor(x + z)) % coralCols.length];
-          addProp(x, bottomY + 0.45, z, col, 0.15, 0.8);
-        }
-      }
-    }
-
-    const propMat = createVoxelShaderMaterial({ isOcean: false, isSail: false });
-    const propMesh = buildVoxelBatch(propVoxels, pv * 0.98, propMat);
-    scene.add(propMesh);
-
-    // -------------------------------------------------------------------------
-    // 9. Voxel Seagulls (Animated InstancedMesh inside upper air pocket)
-    // -------------------------------------------------------------------------
-    const gullCount = 5;
-    const gullGeo = new THREE.BoxGeometry(0.24, 0.08, 0.24);
-    const gullMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-    const gullMesh = new THREE.InstancedMesh(gullGeo, gullMat, gullCount * 3);
-    scene.add(gullMesh);
-    const gullDummy = new THREE.Object3D();
-
-    // -------------------------------------------------------------------------
-    // 10. Glass Bottle Envelope (LatheGeometry + Custom Fresnel Glass Shader)
-    // -------------------------------------------------------------------------
-    const lathePoints = [];
-    for (let x = -17.4; x <= 18.2; x += 0.25) {
-      const r = bottleOuterRadius(x);
-      if (r > 0.05) {
-        lathePoints.push(new THREE.Vector2(r, x));
-      }
-    }
-    lathePoints.unshift(new THREE.Vector2(0.0, -17.15));
-
-    const bottleGeo = new THREE.LatheGeometry(lathePoints, 64);
-    bottleGeo.rotateZ(-Math.PI / 2);
+    const bottleGeo = new THREE.LatheGeometry(profile, 48);
     bottleGeo.computeVertexNormals();
+
+    // Procedural canvas textures for realistic cork & aged parchment
+    function makeCorkTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#bd8754';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 650; i++) {
+        const x = Math.random() * 128;
+        const y = Math.random() * 128;
+        const r = 0.6 + Math.random() * 2.2;
+        ctx.fillStyle = Math.random() > 0.45 ? 'rgba(92, 54, 24, 0.35)' : 'rgba(235, 198, 152, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.4, r * 0.8, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makePaperTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 256, 0);
+      g.addColorStop(0, '#d7bc8d');
+      g.addColorStop(0.18, '#efe0be');
+      g.addColorStop(0.5, '#f8ebd0');
+      g.addColorStop(0.82, '#eddcb8');
+      g.addColorStop(1, '#d3b684');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      // Organic parchment fibers & aged mottling
+      for (let i = 0; i < 600; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(122, 84, 42, 0.08)' : 'rgba(255, 250, 235, 0.14)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 26, 1.2);
+      }
+      // Subtle handwritten ink lines peeking through the rolled sheet
+      ctx.fillStyle = 'rgba(72, 46, 24, 0.16)';
+      for (let y = 34; y < 222; y += 14) {
+        ctx.fillRect(28, y, 110 + Math.random() * 75, 1.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createRolledScrollGeometry(height = 1.78, innerR = 0.075, outerR = 0.23, turns = 2.65) {
+      const shape = new THREE.Shape();
+      const steps = 96;
+      const thickness = 0.022;
+      const maxTheta = turns * Math.PI * 2;
+
+      // Outer spiral edge
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const theta = t * maxTheta;
+        const r = innerR + (outerR - innerR) * t;
+        const x = Math.cos(theta) * r;
+        const y = Math.sin(theta) * r;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      // Inner spiral return edge (gives real paper thickness & spiral layers)
+      for (let i = steps; i >= 0; i--) {
+        const t = i / steps;
+        const theta = t * maxTheta;
+        const r = Math.max(0.03, innerR + (outerR - innerR) * t - thickness);
+        const x = Math.cos(theta) * r;
+        const y = Math.sin(theta) * r;
+        shape.lineTo(x, y);
+      }
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: height,
+        bevelEnabled: true,
+        bevelThickness: 0.008,
+        bevelSize: 0.006,
+        bevelSegments: 2,
+        curveSegments: 2
+      });
+      geo.rotateX(Math.PI / 2);
+      geo.translate(0, height * 0.5, 0);
+      geo.computeVertexNormals();
+      return geo;
+    }
 
     const glassMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      side: THREE.FrontSide,
+      side: THREE.DoubleSide,
       uniforms: {
         uSunDir: sharedUniforms.uSunDir,
-        uSunColor: sharedUniforms.uSunColor,
-        uGlassTint: sharedUniforms.uGlassTint,
-        uCutaway: { value: 0.0 }
+        uHover: { value: 0.0 }
       },
       vertexShader: /* glsl */ `
         varying vec3 vNormal;
         varying vec3 vWorldPos;
+        varying vec3 vLocalPos;
         void main() {
+          vLocalPos = position;
           vec4 wp = modelMatrix * vec4(position, 1.0);
           vWorldPos = wp.xyz;
           vNormal = normalize(mat3(modelMatrix) * normal);
@@ -1178,187 +811,258 @@
       `,
       fragmentShader: /* glsl */ `
         uniform vec3 uSunDir;
-        uniform vec3 uSunColor;
-        uniform vec3 uGlassTint;
-        uniform float uCutaway;
+        uniform float uHover;
         varying vec3 vNormal;
         varying vec3 vWorldPos;
+        varying vec3 vLocalPos;
 
         void main() {
-          if (uCutaway > 0.5 && vWorldPos.z > 0.5 && vWorldPos.y > -1.0 && vWorldPos.x > -14.0 && vWorldPos.x < 10.0) {
-            discard;
-          }
-
           vec3 N = normalize(vNormal);
+          if (!gl_FrontFacing) N = -N;
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 L = normalize(uSunDir);
 
           float NdotV = clamp(dot(N, V), 0.0, 1.0);
           float fresnel = pow(1.0 - NdotV, 2.8);
 
-          vec3 H1 = normalize(L + V);
-          float spec1 = pow(max(dot(N, H1), 0.0), 140.0) * 1.15;
+          // Sky + ocean reflection on curved glass
+          vec3 R = reflect(-V, N);
+          vec3 envReflect = R.y > 0.0
+            ? mix(vec3(0.70, 0.88, 0.99), vec3(0.22, 0.56, 0.90), pow(R.y, 0.6))
+            : mix(vec3(0.05, 0.35, 0.52), vec3(0.01, 0.16, 0.32), pow(-R.y, 0.5));
 
-          vec3 L2 = normalize(vec3(-0.4, 0.9, 0.3));
+          vec3 H = normalize(L + V);
+          float spec1 = pow(max(dot(N, H), 0.0), 180.0) * 1.9;
+
+          vec3 L2 = normalize(vec3(-0.55, 0.65, 0.55));
           vec3 H2 = normalize(L2 + V);
-          float spec2 = pow(max(dot(N, H2), 0.0), 90.0) * 0.45;
+          float spec2 = pow(max(dot(N, H2), 0.0), 85.0) * 0.65;
 
-          float thick = smoothstep(5.0, 14.0, abs(vWorldPos.x)) * 0.08;
+          // Thicker green-teal sea-glass absorption at base punt & neck lip
+          float thickGlass = smoothstep(0.6, 1.5, -vLocalPos.y) * 0.35
+                           + smoothstep(1.3, 2.04, vLocalPos.y) * 0.25;
+          vec3 seaGlass = mix(vec3(0.32, 0.72, 0.64), vec3(0.65, 0.92, 0.96), uHover);
 
-          vec3 col = uGlassTint * (0.28 + fresnel * 0.95) + uSunColor * (spec1 + spec2);
-          float alpha = clamp(0.06 + fresnel * 0.54 + spec1 * 0.7 + spec2 * 0.3 + thick, 0.0, 0.85);
+          vec3 col = mix(seaGlass, envReflect, 0.45 + fresnel * 0.45) + vec3(1.0, 0.98, 0.92) * (spec1 + spec2);
+          float frontScale = gl_FrontFacing ? 1.0 : 0.45;
+          float alpha = clamp((0.10 + fresnel * 0.62 + thickGlass * 0.28 + spec1 * 0.75 + spec2 * 0.35 + uHover * 0.08) * frontScale, 0.0, 0.90);
 
           gl_FragColor = vec4(col, alpha);
         }
       `
     });
 
-    const bottleMesh = new THREE.Mesh(bottleGeo, glassMat);
-    scene.add(bottleMesh);
+    const bottleGlassMesh = new THREE.Mesh(bottleGeo, glassMat);
+    bottleGlassMesh.renderOrder = 3;
+    bottleGroup.add(bottleGlassMesh);
 
-    const floorGeo = new THREE.CircleGeometry(28, 48);
-    floorGeo.rotateX(-Math.PI / 2);
-    const floorMat = new THREE.ShaderMaterial({
+    // Cork on top of the bottle (with procedural cork grain)
+    const corkGeo = new THREE.CylinderGeometry(0.29, 0.24, 0.52, 28);
+    const corkMat = new THREE.MeshStandardMaterial({
+      map: makeCorkTexture(),
+      roughness: 0.92,
+      metalness: 0.02
+    });
+    const corkMesh = new THREE.Mesh(corkGeo, corkMat);
+    corkMesh.position.set(0, 2.1, 0);
+    bottleGroup.add(corkMesh);
+
+    // Rolled paper scroll inside the bottle (true spiral parchment geometry)
+    const scrollGroup = new THREE.Group();
+    const paperGeo = createRolledScrollGeometry(1.78, 0.075, 0.23, 2.65);
+    const paperMat = new THREE.MeshStandardMaterial({
+      map: makePaperTexture(),
+      roughness: 0.86,
+      metalness: 0.0
+    });
+    const paperRollMesh = new THREE.Mesh(paperGeo, paperMat);
+    scrollGroup.add(paperRollMesh);
+
+    // Crimson ribbon + knot tied around the rolled paper
+    const ribbonGeo = new THREE.CylinderGeometry(0.242, 0.242, 0.095, 28);
+    const ribbonMat = new THREE.MeshStandardMaterial({
+      color: 0xa61c1c,
+      roughness: 0.48
+    });
+    const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+    scrollGroup.add(ribbonMesh);
+
+    const knotGeo = new THREE.SphereGeometry(0.055, 12, 10);
+    const knotMesh = new THREE.Mesh(knotGeo, ribbonMat);
+    knotMesh.position.set(0.23, 0, 0.04);
+    scrollGroup.add(knotMesh);
+
+    const tailGeo = new THREE.BoxGeometry(0.03, 0.22, 0.045);
+    const tail1 = new THREE.Mesh(tailGeo, ribbonMat);
+    tail1.position.set(0.24, -0.09, 0.07);
+    tail1.rotation.set(0.3, 0, 0.28);
+    scrollGroup.add(tail1);
+    const tail2 = new THREE.Mesh(tailGeo, ribbonMat);
+    tail2.position.set(0.24, -0.10, 0.01);
+    tail2.rotation.set(-0.25, 0, 0.18);
+    scrollGroup.add(tail2);
+
+    scrollGroup.position.set(0.06, -0.32, 0);
+    scrollGroup.rotation.z = -0.14;
+    scrollGroup.renderOrder = 1;
+    bottleGroup.add(scrollGroup);
+
+    // Organic frothy waterline foam ring around the bottle
+    const foamRingGeo = new THREE.RingGeometry(0.80, 1.38, 48);
+    foamRingGeo.rotateX(-Math.PI / 2);
+    const foamRingMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: {
-        uSkyBottom: sharedUniforms.uSkyBottom
-      },
+      uniforms: { uTime: sharedUniforms.uTime },
       vertexShader: /* glsl */ `
-        varying vec3 vPos;
+        varying vec2 vPos;
         void main() {
-          vPos = position;
+          vPos = position.xz;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform vec3 uSkyBottom;
-        varying vec3 vPos;
+        uniform float uTime;
+        varying vec2 vPos;
         void main() {
-          float d = length(vPos.xz);
-          float shadow = smoothstep(14.0, 2.0, length(vPos.xz * vec2(0.55, 1.25)));
-          float edgeFade = smoothstep(28.0, 10.0, d);
-          vec3 col = mix(uSkyBottom, vec3(0.01, 0.015, 0.025), shadow * 0.85);
-          gl_FragColor = vec4(col, edgeFade * 0.72);
+          float r = length(vPos);
+          float ang = atan(vPos.y, vPos.x);
+          float ripple = sin(ang * 7.0 + uTime * 2.2) * 0.06 + cos(ang * 13.0 - uTime * 1.6) * 0.04;
+          float band = smoothstep(0.78, 0.90, r + ripple) * (1.0 - smoothstep(1.02, 1.34, r + ripple));
+          gl_FragColor = vec4(0.95, 0.99, 1.0, band * 0.45);
         }
       `
     });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-    floorMesh.position.set(-2.5, -10.42, 0);
-    scene.add(floorMesh);
+    const foamRing = new THREE.Mesh(foamRingGeo, foamRingMat);
+    foamRing.position.set(0, -0.15, 0);
+    bottleAnchor.add(foamRing);
+
+    // Invisible slightly larger hit-target sphere/cylinder for effortless clicking
+    const hitGeo = new THREE.CylinderGeometry(1.15, 1.15, 4.1, 16);
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+    hitMesh.position.set(0, 0.35, 0);
+    bottleGroup.add(hitMesh);
+
+    // Position the bottle at exact 2/3 horizontal screen space (ndcX = +1/3)
+    function updateBottlePlacement() {
+      camera.updateMatrixWorld();
+      const targetZ = 5.2;
+      const ndc = new THREE.Vector3(1 / 3, -0.35, 0.5);
+      ndc.unproject(camera);
+      const dir = ndc.sub(camera.position).normalize();
+      const t = (targetZ - camera.position.z) / dir.z;
+      const worldX = camera.position.x + dir.x * t;
+      bottleAnchor.position.set(worldX, 0.15, targetZ);
+      sharedUniforms.uBottlePos.value.set(worldX, targetZ);
+    }
+    updateBottlePlacement();
 
     // -------------------------------------------------------------------------
-    // 11. Wave Function (Matches GPU Shader for Ship Pitch/Roll/Heave)
+    // 6. Wave Height Sampler (Syncs Bottle Buoyancy with Ocean Shader)
     // -------------------------------------------------------------------------
-    function sampleWaveHeight(x, z, t, amp) {
-      const w1 = Math.sin(x * 0.48 + t * 2.1 + z * 0.14) * 0.52;
-      const w2 = Math.cos(x * 0.85 - t * 2.75 + z * 0.62) * 0.28;
-      const w3 = Math.sin((x + z) * 1.45 + t * 3.6) * 0.14;
-      return (w1 + w2 + w3) * amp;
+    function sampleWave(x, z, t) {
+      const w1 = Math.sin(x * 0.28 + t * 1.55 + z * 0.12) * 0.32;
+      const w2 = Math.cos(x * 0.52 - t * 2.1 + z * 0.44) * 0.18;
+      const w3 = Math.sin((x + z) * 0.95 + t * 2.7) * 0.08;
+      const w4 = Math.cos((x * 1.4 - z * 1.1) + t * 3.1) * 0.035;
+      return w1 + w2 + w3 + w4;
     }
 
     // -------------------------------------------------------------------------
-    // 12. UI Controls & Camera Presets
+    // 7. Click Interaction & Cork/Scroll Opening Animation
     // -------------------------------------------------------------------------
-    const totalVoxels = oceanVoxels.length + hullVoxels.length + sailVoxels.length + propVoxels.length + gullCount * 3;
-    document.getElementById('voxel-stats').textContent =
-      `${totalVoxels.toLocaleString()} voxels • 5 InstancedMesh batches`;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const hintEl = document.getElementById('bottle-hint');
+    const scrollBackdrop = document.getElementById('scroll-backdrop');
+    const closeBtn = document.getElementById('close-scroll-btn');
+    const copyEmailBtn = document.getElementById('copy-email-btn');
 
-    const controlsPanel = document.getElementById('controls-panel');
-    document.getElementById('toggle-hud-btn').addEventListener('click', () => {
-      controlsPanel.classList.toggle('collapsed');
+    let isHovered = false;
+    let bottleState = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
+    let animProgress = 0;
+
+    function updatePointer(e) {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (bottleState !== 'closed') {
+        isHovered = false;
+        renderer.domElement.style.cursor = 'default';
+        return;
+      }
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(hitMesh, false);
+      isHovered = hits.length > 0;
+      renderer.domElement.style.cursor = isHovered ? 'pointer' : 'default';
     });
 
-    const waveSlider = document.getElementById('wave-slider');
-    const waveVal = document.getElementById('wave-val');
-    const windSlider = document.getElementById('wind-slider');
-    const windVal = document.getElementById('wind-val');
-
-    waveSlider.addEventListener('input', () => {
-      const v = parseFloat(waveSlider.value);
-      sharedUniforms.uWaveAmp.value = v;
-      waveVal.textContent = v.toFixed(2);
-    });
-
-    windSlider.addEventListener('input', () => {
-      const v = parseFloat(windSlider.value);
-      sharedUniforms.uWindSpeed.value = v;
-      windVal.textContent = `${v.toFixed(2)}x`;
-    });
-
-    let activeTargetPreset = null;
-    document.getElementById('preset-buttons').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-preset]');
-      if (!btn) return;
-      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      const p = PRESETS[btn.dataset.preset];
-      activeTargetPreset = p;
-
-      waveSlider.value = p.waveAmp;
-      waveVal.textContent = p.waveAmp.toFixed(2);
-      sharedUniforms.uWaveAmp.value = p.waveAmp;
-
-      windSlider.value = p.windSpeed;
-      windVal.textContent = `${p.windSpeed.toFixed(2)}x`;
-      sharedUniforms.uWindSpeed.value = p.windSpeed;
-    });
-
-    document.getElementById('glass-buttons').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-glass]');
-      if (!btn) return;
-      document.querySelectorAll('[data-glass]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      const mode = btn.dataset.glass;
-      if (mode === 'full') {
-        bottleMesh.visible = true;
-        glassMat.uniforms.uCutaway.value = 0.0;
-      } else if (mode === 'cutaway') {
-        bottleMesh.visible = true;
-        glassMat.uniforms.uCutaway.value = 1.0;
-      } else {
-        bottleMesh.visible = false;
+    renderer.domElement.addEventListener('click', (e) => {
+      if (bottleState !== 'closed') return;
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(hitMesh, false);
+      if (hits.length > 0) {
+        bottleState = 'opening';
+        animProgress = 0;
+        hintEl.classList.add('hidden');
+        renderer.domElement.style.cursor = 'default';
       }
     });
 
-    const CAM_VIEWS = {
-      overview: { pos: new THREE.Vector3(16, 11.5, 26), target: new THREE.Vector3(0, -0.5, 0) },
-      bow: { pos: new THREE.Vector3(14.5, 4.5, 11.5), target: new THREE.Vector3(2.8, 1.2, 0) },
-      quarterdeck: { pos: new THREE.Vector3(-12.5, 5.2, 10.5), target: new THREE.Vector3(-3.0, 1.6, 0) },
-      profile: { pos: new THREE.Vector3(0, 1.8, 29.5), target: new THREE.Vector3(0, -0.4, 0) }
-    };
+    function openScrollOverlay() {
+      scrollGroup.visible = false;
+      scrollBackdrop.classList.add('visible');
+      scrollBackdrop.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          scrollBackdrop.classList.add('unrolled');
+        }, 120);
+      });
+    }
 
-    let camAnim = null;
-    document.getElementById('camera-buttons').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-cam]');
-      if (!btn) return;
-      document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const view = CAM_VIEWS[btn.dataset.cam];
-      camAnim = {
-        startPos: camera.position.clone(),
-        startTarget: controls.target.clone(),
-        endPos: view.pos.clone(),
-        endTarget: view.target.clone(),
-        t: 0
-      };
+    function closeScrollOverlay() {
+      scrollBackdrop.classList.remove('unrolled');
+      setTimeout(() => {
+        scrollBackdrop.classList.remove('visible');
+        scrollBackdrop.setAttribute('aria-hidden', 'true');
+        scrollGroup.visible = true;
+        bottleState = 'closing';
+        animProgress = 0;
+      }, 420);
+    }
+
+    closeBtn.addEventListener('click', closeScrollOverlay);
+    scrollBackdrop.addEventListener('click', (e) => {
+      if (e.target === scrollBackdrop) closeScrollOverlay();
     });
 
-    const orbitSwitch = document.getElementById('orbit-switch');
-    orbitSwitch.addEventListener('click', () => {
-      controls.autoRotate = !controls.autoRotate;
-      orbitSwitch.classList.toggle('on', controls.autoRotate);
+    copyEmailBtn.addEventListener('click', () => {
+      const email = CONTACT_INFO.email;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(email).catch(() => { });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = email;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      copyEmailBtn.textContent = 'Copied!';
+      setTimeout(() => {
+        copyEmailBtn.textContent = 'Copy Email';
+      }, 1600);
     });
 
     // -------------------------------------------------------------------------
-    // 13. Animation Loop (Targeting 60 FPS)
+    // 8. Animation Loop (60 FPS)
     // -------------------------------------------------------------------------
     const clock = new THREE.Clock();
-    const fpsBadge = document.getElementById('fps-badge');
-    let frameCount = 0;
-    let fpsAccum = 0;
 
     function animate() {
       requestAnimationFrame(animate);
@@ -1366,102 +1070,92 @@
       const elapsed = clock.getElapsedTime();
       sharedUniforms.uTime.value = elapsed;
 
-      if (activeTargetPreset) {
-        const lerpF = Math.min(1, dt * 4.5);
-        sharedUniforms.uSkyTop.value.lerp(activeTargetPreset.skyTop, lerpF);
-        sharedUniforms.uSkyHorizon.value.lerp(activeTargetPreset.skyHorizon, lerpF);
-        sharedUniforms.uSkyBottom.value.lerp(activeTargetPreset.skyBottom, lerpF);
-        sharedUniforms.uSunDir.value.lerp(activeTargetPreset.sunDir, lerpF).normalize();
-        sharedUniforms.uSunColor.value.lerp(activeTargetPreset.sunColor, lerpF);
-        sharedUniforms.uAmbientColor.value.lerp(activeTargetPreset.ambientColor, lerpF);
-        sharedUniforms.uWaterDeep.value.lerp(activeTargetPreset.waterDeep, lerpF);
-        sharedUniforms.uWaterShallow.value.lerp(activeTargetPreset.waterShallow, lerpF);
-        sharedUniforms.uWaterFoam.value.lerp(activeTargetPreset.waterFoam, lerpF);
-        sharedUniforms.uLanternColor.value.lerp(activeTargetPreset.lanternColor, lerpF);
-        sharedUniforms.uGlassTint.value.lerp(activeTargetPreset.glassTint, lerpF);
-        sharedUniforms.uLanternIntensity.value = THREE.MathUtils.lerp(
-          sharedUniforms.uLanternIntensity.value,
-          activeTargetPreset.lanternIntensity,
-          lerpF
-        );
+      // Smooth hover highlight
+      glassMat.uniforms.uHover.value = THREE.MathUtils.lerp(
+        glassMat.uniforms.uHover.value,
+        isHovered ? 1.0 : 0.0,
+        dt * 8.0
+      );
+
+      // Buoyancy on ocean waves (bottleAnchor is at z = 5.2, oceanMesh offset by -40)
+      const bx = bottleAnchor.position.x;
+      const bz = bottleAnchor.position.z;
+      const hCenter = sampleWave(bx, bz, elapsed);
+      const hRight = sampleWave(bx + 0.8, bz, elapsed);
+      const hFront = sampleWave(bx, bz + 0.8, elapsed);
+
+      bottleAnchor.position.y = hCenter * 0.85 + 0.1;
+      bottleGroup.rotation.z = Math.atan2(hCenter - hRight, 0.8) * 0.35 - 0.16;
+      bottleGroup.rotation.x = Math.atan2(hFront - hCenter, 0.8) * 0.32 + 0.08;
+      bottleGroup.rotation.y = Math.sin(elapsed * 0.45) * 0.12;
+
+      bottleGlassMesh.updateMatrixWorld(true);
+      sharedUniforms.uBottleInvMatrix.value.copy(bottleGlassMesh.matrixWorld).invert();
+
+      foamRing.position.y = -0.05;
+      const foamPulse = 1.0 + Math.sin(elapsed * 2.4) * 0.06;
+      foamRing.scale.set(foamPulse, foamPulse, 1);
+
+      // Cork pop & scroll rise animation
+      if (bottleState === 'opening') {
+        animProgress = Math.min(1, animProgress + dt * 1.45);
+        const t = animProgress;
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        // Cork pops up and arcs aside
+        corkMesh.position.set(ease * 1.35, 2.1 + Math.sin(t * Math.PI) * 2.1, ease * 0.6);
+        corkMesh.rotation.set(ease * 2.4, 0, -ease * 1.8);
+
+        // Rolled paper rises out of the bottle neck after cork clears
+        if (t > 0.25) {
+          const st = (t - 0.25) / 0.75;
+          const se = 1 - Math.pow(1 - st, 3);
+          scrollGroup.position.set(0.06 * (1 - se), -0.32 + se * 3.45, se * 1.4);
+          scrollGroup.rotation.z = -0.14 * (1 - se) + se * 0.2;
+          scrollGroup.scale.setScalar(1 + se * 0.35);
+        }
+
+        if (animProgress >= 1) {
+          bottleState = 'open';
+          openScrollOverlay();
+        }
+      } else if (bottleState === 'closing') {
+        animProgress = Math.min(1, animProgress + dt * 1.8);
+        const t = 1 - animProgress;
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        corkMesh.position.set(ease * 1.35, 2.1 + Math.sin(t * Math.PI) * 2.1, ease * 0.6);
+        corkMesh.rotation.set(ease * 2.4, 0, -ease * 1.8);
+
+        const st = Math.max(0, (t - 0.25) / 0.75);
+        const se = 1 - Math.pow(1 - st, 3);
+        scrollGroup.position.set(0.06 * (1 - se), -0.32 + se * 3.45, se * 1.4);
+        scrollGroup.rotation.z = -0.14 * (1 - se) + se * 0.2;
+        scrollGroup.scale.setScalar(1 + se * 0.35);
+
+        if (animProgress >= 1) {
+          bottleState = 'closed';
+          corkMesh.position.set(0, 2.1, 0);
+          corkMesh.rotation.set(0, 0, 0);
+          scrollGroup.position.set(0.06, -0.32, 0);
+          scrollGroup.rotation.set(0, 0, -0.14);
+          scrollGroup.scale.setScalar(1);
+          hintEl.classList.remove('hidden');
+        }
       }
 
-      const amp = sharedUniforms.uWaveAmp.value;
-      const sx = 0.5;
-      const sz = 0.0;
-      const hCenter = sampleWaveHeight(sx, sz, elapsed, amp);
-      const hBow = sampleWaveHeight(sx + 3.2, sz, elapsed, amp);
-      const hStern = sampleWaveHeight(sx - 3.2, sz, elapsed, amp);
-      const hPort = sampleWaveHeight(sx, sz - 1.5, elapsed, amp);
-      const hStbd = sampleWaveHeight(sx, sz + 1.5, elapsed, amp);
-
-      shipGroup.position.y = waterSurfaceY + hCenter * 0.78;
-      shipGroup.rotation.z = Math.atan2(hBow - hStern, 6.4) * 0.72;
-      shipGroup.rotation.x = Math.atan2(hPort - hStbd, 3.0) * 0.65;
-
-      const lanternLocal = new THREE.Vector3(-19 * sv, 8 * sv, 0);
-      lanternLocal.applyEuler(shipGroup.rotation).add(shipGroup.position);
-      sharedUniforms.uLanternPos.value.copy(lanternLocal);
-      sharedUniforms.uShipPos.value.copy(shipGroup.position);
-
-      for (let i = 0; i < gullCount; i++) {
-        const angle = elapsed * (0.45 + i * 0.07) + i * 1.25;
-        const gx = -3.0 + Math.cos(angle) * (5.2 - i * 0.45);
-        const gz = Math.sin(angle) * (2.6 + (i % 2) * 0.6);
-        const gy = 4.6 + Math.sin(elapsed * 2.2 + i) * 0.35;
-        const heading = -angle;
-        const flap = Math.sin(elapsed * 9.5 + i * 2.1) * 0.48;
-
-        gullDummy.position.set(gx, gy, gz);
-        gullDummy.rotation.set(0, heading, 0);
-        gullDummy.scale.set(1.2, 0.9, 0.7);
-        gullDummy.updateMatrix();
-        gullMesh.setMatrixAt(i * 3, gullDummy.matrix);
-
-        gullDummy.position.set(gx, gy + Math.sin(flap) * 0.1, gz);
-        gullDummy.rotation.set(flap, heading, 0);
-        gullDummy.scale.set(0.7, 0.45, 1.35);
-        gullDummy.translateZ(-0.18);
-        gullDummy.updateMatrix();
-        gullMesh.setMatrixAt(i * 3 + 1, gullDummy.matrix);
-
-        gullDummy.position.set(gx, gy + Math.sin(flap) * 0.1, gz);
-        gullDummy.rotation.set(-flap, heading, 0);
-        gullDummy.scale.set(0.7, 0.45, 1.35);
-        gullDummy.translateZ(0.18);
-        gullDummy.updateMatrix();
-        gullMesh.setMatrixAt(i * 3 + 2, gullDummy.matrix);
-      }
-      gullMesh.instanceMatrix.needsUpdate = true;
-
-      if (camAnim) {
-        camAnim.t = Math.min(1, camAnim.t + dt * 2.2);
-        const s = camAnim.t * camAnim.t * (3 - 2 * camAnim.t);
-        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, s);
-        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, s);
-        if (camAnim.t >= 1) camAnim = null;
-      }
-
-      controls.update();
       renderer.render(scene, camera);
-
-      frameCount++;
-      fpsAccum += dt;
-      if (fpsAccum >= 0.5) {
-        const fps = Math.round(frameCount / fpsAccum);
-        fpsBadge.textContent = `${fps} FPS`;
-        frameCount = 0;
-        fpsAccum = 0;
-      }
     }
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      updateBottlePlacement();
     });
 
     animate();
   </script>
 </body>
+
 </html>
