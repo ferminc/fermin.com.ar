@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fermín Coronel</title>
+  <title>Message in a Bottle — Sunny Ocean Scene (Three.js r160)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛵</text></svg>">
+
   <style>
     * {
       box-sizing: border-box;
@@ -12,8 +13,7 @@
       padding: 0;
     }
 
-    html,
-    body {
+    html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
@@ -29,30 +29,55 @@
       height: 100%;
     }
 
-    /* Subtle floating prompt near the bottle */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Accessible floating prompt & keyboard trigger near the bottle */
     .bottle-hint {
       position: fixed;
       bottom: 24px;
-      left: 66.67%;
-      transform: translateX(-50%);
+      left: 24px;
+      /* transform: translateX(-50%); */
       z-index: 10;
-      background: rgba(10, 28, 48, 0.62);
+      background: rgba(10, 28, 48, 0.84);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: #f0f9ff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #f8fcff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: 999px;
-      padding: 8px 16px;
+      padding: 9px 18px;
+      font-family: inherit;
       font-size: 12.5px;
       font-weight: 500;
       letter-spacing: 0.02em;
-      pointer-events: none;
-      box-shadow: 0 6px 20px rgba(0, 20, 45, 0.25);
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 20, 45, 0.3);
+      transition: opacity 0.35s ease, transform 0.35s ease, background 0.2s ease;
+    }
+
+    .bottle-hint:hover {
+      background: rgba(12, 38, 66, 0.94);
+    }
+
+    .bottle-hint:focus-visible,
+    .scroll-btn:focus-visible,
+    .contact-value:focus-visible {
+      outline: 3px solid #fde047;
+      outline-offset: 3px;
     }
 
     .bottle-hint.hidden {
       opacity: 0;
+      pointer-events: none;
       transform: translate(-50%, 8px);
     }
 
@@ -118,13 +143,8 @@
       box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3);
     }
 
-    .scroll-roller::before {
-      left: -6px;
-    }
-
-    .scroll-roller::after {
-      right: -6px;
-    }
+    .scroll-roller::before { left: -6px; }
+    .scroll-roller::after { right: -6px; }
 
     /* Unrolling paper body */
     .scroll-paper {
@@ -218,9 +238,9 @@
       align-items: center;
       gap: 12px;
       padding: 8px 12px;
-      /* border-radius: 8px; */
-      /* background: rgba(124, 86, 52, 0.08); */
-      /* border: 1px solid rgba(124, 86, 52, 0.16); */
+      border-radius: 8px;
+      background: rgba(124, 86, 52, 0.08);
+      border: 1px solid rgba(124, 86, 52, 0.16);
       font-size: 13.5px;
     }
 
@@ -283,8 +303,15 @@
       background: rgba(255, 255, 255, 0.72);
     }
 
-    #copy-email-btn, #bottle-hint {
-      display: none;
+    @media (prefers-reduced-motion: reduce) {
+      .bottle-hint,
+      .scroll-backdrop,
+      .scroll-wrapper,
+      .scroll-paper,
+      .scroll-content,
+      .scroll-btn {
+        transition: none !important;
+      }
     }
   </style>
   <script type="importmap">
@@ -296,57 +323,51 @@
     }
   </script>
 </head>
-
 <body>
-  <div id="canvas-container"></div>
+  <div id="canvas-container" role="img" aria-label="Interactive 3D sunlit ocean scene with a floating glass bottle"></div>
+  <div id="sr-status" class="sr-only" aria-live="polite"></div>
 
-  <div class="bottle-hint" id="bottle-hint">Click the bottle to open the message</div>
+  <button class="bottle-hint" id="bottle-hint" type="button" aria-label="Open message in a bottle">
+    Drag or arrows to orbit &bull; Scroll or +/- to zoom &bull; Click or press Enter to open
+  </button>
 
-  <div class="scroll-backdrop" id="scroll-backdrop" aria-hidden="true">
+  <div class="scroll-backdrop" id="scroll-backdrop" role="dialog" aria-modal="true" aria-labelledby="contact-name" aria-hidden="true">
     <div class="scroll-wrapper">
-      <div class="scroll-roller"></div>
+      <div class="scroll-roller" aria-hidden="true"></div>
       <div class="scroll-paper">
         <div class="scroll-content">
-          <!-- <div class="wax-seal">&#9875;</div> -->
-          <h2 class="scroll-title" id="contact-name">Your Name</h2>
-          <div class="scroll-role" id="contact-role"></div>
-          <div class="scroll-divider"></div>
+          <div class="wax-seal" aria-hidden="true">⛵</div>
+          <h2 class="scroll-title" id="contact-name">Fermín Coronel</h2>
+          <div class="scroll-divider" aria-hidden="true"></div>
           <div class="contact-list" id="contact-list"></div>
           <div class="scroll-actions">
-            <button class="scroll-btn primary" id="copy-email-btn" type="button">Copy Email</button>
             <button class="scroll-btn secondary" id="close-scroll-btn" type="button">Roll Back Up</button>
           </div>
         </div>
       </div>
-      <div class="scroll-roller"></div>
+      <div class="scroll-roller" aria-hidden="true"></div>
     </div>
   </div>
 
   <script type="module">
     import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // -------------------------------------------------------------------------
     // Customize your contact details here:
     // -------------------------------------------------------------------------
     const CONTACT_INFO = {
       name: 'Fermín Coronel',
-      //role: 'Your Role / Creative Developer',
-      email: 'fermin@fermin.com.ar',
-      //website: 'https://yourwebsite.com',
-      //github: 'github.com/yourhandle',
-      //location: 'Your City, Country'
+      email: 'fermin@fermin.com.ar'
     };
 
     // Populate scroll UI
     document.getElementById('contact-name').textContent = CONTACT_INFO.name;
-    //document.getElementById('contact-role').textContent = CONTACT_INFO.role;
 
     const contactListEl = document.getElementById('contact-list');
     const fields = [
-      { label: 'Email', value: CONTACT_INFO.email, href: `mailto:${CONTACT_INFO.email}` },
-      //{ label: 'Website', value: CONTACT_INFO.website.replace(/^https?:\/\//, ''), href: CONTACT_INFO.website },
-      //{ label: 'GitHub', value: CONTACT_INFO.github, href: `https://${CONTACT_INFO.github.replace(/^https?:\/\//, '')}` },
-      //{ label: 'Location', value: CONTACT_INFO.location, href: null }
+      //{ label: 'Name', value: CONTACT_INFO.name, href: null },
+      { label: 'Email', value: CONTACT_INFO.email, href: `mailto:${CONTACT_INFO.email}` }
     ];
 
     fields.forEach((f) => {
@@ -398,6 +419,17 @@
     );
     camera.position.set(0, 4.2, 13.5);
     camera.lookAt(0, 0.8, -10);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 2.54, 2.0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    const baseCamDist = camera.position.distanceTo(controls.target);
+    controls.minDistance = baseCamDist / 4.0; // ~4x zoom in
+    controls.maxDistance = baseCamDist * 2.0; // ~0.5x zoom out
+    controls.minPolarAngle = 0.12;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.update();
 
     const sunDir = new THREE.Vector3(0.45, 0.58, -0.68).normalize();
     const sharedUniforms = {
@@ -975,18 +1007,50 @@
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const hintEl = document.getElementById('bottle-hint');
+    const srStatusEl = document.getElementById('sr-status');
     const scrollBackdrop = document.getElementById('scroll-backdrop');
     const closeBtn = document.getElementById('close-scroll-btn');
-    const copyEmailBtn = document.getElementById('copy-email-btn');
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     let isHovered = false;
     let bottleState = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
     let animProgress = 0;
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastFocusedEl = null;
+
+    function announce(msg) {
+      srStatusEl.textContent = '';
+      requestAnimationFrame(() => {
+        srStatusEl.textContent = msg;
+      });
+    }
+
+    function triggerOpenBottle() {
+      if (bottleState !== 'closed') return;
+      lastFocusedEl = document.activeElement;
+      hintEl.classList.add('hidden');
+      hintEl.setAttribute('aria-hidden', 'true');
+      hintEl.tabIndex = -1;
+      renderer.domElement.style.cursor = 'default';
+
+      if (reducedMotionQuery.matches) {
+        bottleState = 'open';
+        openScrollOverlay();
+      } else {
+        bottleState = 'opening';
+        animProgress = 0;
+      }
+    }
 
     function updatePointer(e) {
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+    });
 
     window.addEventListener('pointermove', (e) => {
       if (bottleState !== 'closed') {
@@ -998,42 +1062,72 @@
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObject(hitMesh, false);
       isHovered = hits.length > 0;
-      renderer.domElement.style.cursor = isHovered ? 'pointer' : 'default';
+      renderer.domElement.style.cursor = isHovered ? 'pointer' : 'grab';
     });
 
     renderer.domElement.addEventListener('click', (e) => {
       if (bottleState !== 'closed') return;
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist > 6) return; // Ignore orbit drags
       updatePointer(e);
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObject(hitMesh, false);
       if (hits.length > 0) {
-        bottleState = 'opening';
-        animProgress = 0;
-        hintEl.classList.add('hidden');
-        renderer.domElement.style.cursor = 'default';
+        triggerOpenBottle();
       }
     });
 
+    hintEl.addEventListener('click', triggerOpenBottle);
+
     function openScrollOverlay() {
+      controls.enabled = false;
       scrollGroup.visible = false;
       scrollBackdrop.classList.add('visible');
       scrollBackdrop.setAttribute('aria-hidden', 'false');
+      announce('Bottle opened. Contact information scroll displayed.');
+
+      const delay = reducedMotionQuery.matches ? 0 : 120;
       requestAnimationFrame(() => {
         setTimeout(() => {
           scrollBackdrop.classList.add('unrolled');
-        }, 120);
+          closeBtn.focus();
+        }, delay);
       });
     }
 
     function closeScrollOverlay() {
       scrollBackdrop.classList.remove('unrolled');
+      const delay = reducedMotionQuery.matches ? 0 : 420;
       setTimeout(() => {
         scrollBackdrop.classList.remove('visible');
         scrollBackdrop.setAttribute('aria-hidden', 'true');
         scrollGroup.visible = true;
-        bottleState = 'closing';
-        animProgress = 0;
-      }, 420);
+        controls.enabled = true;
+        if (reducedMotionQuery.matches) {
+          bottleState = 'closed';
+          corkMesh.position.set(0, 2.1, 0);
+          corkMesh.rotation.set(0, 0, 0);
+          scrollGroup.position.set(0.06, -0.32, 0);
+          scrollGroup.rotation.set(0, 0, -0.14);
+          scrollGroup.scale.setScalar(1);
+          hintEl.classList.remove('hidden');
+          hintEl.removeAttribute('aria-hidden');
+          hintEl.tabIndex = 0;
+          hintEl.removeAttribute('aria-hidden');
+          hintEl.tabIndex = 0;
+        } else {
+          bottleState = 'closing';
+          animProgress = 0;
+        }
+        announce('Scroll rolled back into the bottle.');
+        hintEl.removeAttribute('aria-hidden');
+        hintEl.tabIndex = 0;
+        if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+          lastFocusedEl.focus();
+        } else {
+          hintEl.focus();
+        }
+      }, delay);
     }
 
     closeBtn.addEventListener('click', closeScrollOverlay);
@@ -1041,22 +1135,53 @@
       if (e.target === scrollBackdrop) closeScrollOverlay();
     });
 
-    copyEmailBtn.addEventListener('click', () => {
-      const email = CONTACT_INFO.email;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(email).catch(() => { });
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = email;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
+    // Keyboard accessibility: Escape, focus trap inside dialog, and Arrow/+/- camera controls
+    window.addEventListener('keydown', (e) => {
+      if (bottleState === 'open') {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeScrollOverlay();
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusables = Array.from(
+            scrollBackdrop.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+          );
+          if (focusables.length > 0) {
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
+        return;
       }
-      copyEmailBtn.textContent = 'Copied!';
-      setTimeout(() => {
-        copyEmailBtn.textContent = 'Copy Email';
-      }, 1600);
+
+      if (!controls.enabled) return;
+
+      const offset = camera.position.clone().sub(controls.target);
+      const sph = new THREE.Spherical().setFromVector3(offset);
+      let handled = true;
+
+      if (e.key === 'ArrowLeft') sph.theta += 0.08;
+      else if (e.key === 'ArrowRight') sph.theta -= 0.08;
+      else if (e.key === 'ArrowUp') sph.phi = Math.max(controls.minPolarAngle, sph.phi - 0.06);
+      else if (e.key === 'ArrowDown') sph.phi = Math.min(controls.maxPolarAngle, sph.phi + 0.06);
+      else if (e.key === '+' || e.key === '=') sph.radius = Math.max(controls.minDistance, sph.radius * 0.88);
+      else if (e.key === '-' || e.key === '_') sph.radius = Math.min(controls.maxDistance, sph.radius * 1.12);
+      else handled = false;
+
+      if (handled) {
+        e.preventDefault();
+        offset.setFromSpherical(sph);
+        camera.position.copy(controls.target).add(offset);
+        controls.update();
+      }
     });
 
     // -------------------------------------------------------------------------
@@ -1144,6 +1269,7 @@
         }
       }
 
+      controls.update();
       renderer.render(scene, camera);
     }
 
@@ -1157,5 +1283,4 @@
     animate();
   </script>
 </body>
-
 </html>
