@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Fermín Coronel</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛵</text></svg>">
-
   <style>
     * {
       box-sizing: border-box;
@@ -46,7 +45,6 @@
       position: fixed;
       bottom: 24px;
       left: 24px;
-      /* transform: translateX(-50%); */
       z-index: 10;
       background: rgba(10, 28, 48, 0.84);
       backdrop-filter: blur(10px);
@@ -78,7 +76,7 @@
     .bottle-hint.hidden {
       opacity: 0;
       pointer-events: none;
-      transform: translate(-50%, 8px);
+      transform: translateY(8px);
     }
 
     /* Scroll Overlay & Unrolling Paper Animation */
@@ -303,6 +301,228 @@
       background: rgba(255, 255, 255, 0.72);
     }
 
+    /* Mini-Game Launcher & HUD */
+    .play-game-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 20;
+      background: rgba(10, 28, 48, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f8fcff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 20, 45, 0.3);
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .play-game-btn:hover {
+      background: rgba(14, 48, 82, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .play-game-btn.hidden {
+      display: none;
+    }
+
+    .game-hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: rgba(10, 28, 48, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 8px 18px;
+      color: #f8fcff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 28px rgba(0, 20, 45, 0.35);
+      white-space: nowrap;
+    }
+
+    .game-hud.active {
+      display: flex;
+    }
+
+    .hud-stat {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-stat span.lbl {
+      color: #93c5fd;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fcff;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .steer-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 21;
+      display: none;
+      pointer-events: none;
+    }
+
+    .steer-controls.active {
+      display: flex;
+    }
+
+    .steer-btn {
+      pointer-events: auto;
+      position: relative;
+      width: 50%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    .steer-badge {
+      position: absolute;
+      bottom: 24px;
+      width: 64px;
+      height: 50px;
+      border-radius: 14px;
+      background: rgba(10, 28, 48, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f8fcff;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 20, 45, 0.3);
+      transition: background 0.12s, transform 0.12s;
+    }
+
+    #steer-left-btn .steer-badge {
+      left: 20px;
+    }
+
+    #steer-right-btn .steer-badge {
+      right: 20px;
+    }
+
+    .steer-btn:active .steer-badge,
+    .steer-btn.pressed .steer-badge {
+      background: rgba(56, 189, 248, 0.55);
+      transform: scale(0.94);
+    }
+
+    .game-over-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(7, 22, 40, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .game-over-modal.active {
+      display: flex;
+    }
+
+    .game-over-card {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(180deg, #f6e7c8 0%, #ead6ab 100%);
+      color: #2c1b0e;
+      border-radius: 16px;
+      padding: 26px 24px;
+      text-align: center;
+      border: 2px solid #b6894c;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+    }
+
+    .game-over-card h2 {
+      font-family: Georgia, serif;
+      font-size: 24px;
+      margin-bottom: 14px;
+    }
+
+    .game-over-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .go-stat-box {
+      background: rgba(124, 86, 52, 0.1);
+      border: 1px solid rgba(124, 86, 52, 0.22);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .go-stat-box .val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .go-stat-box .lbl {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #6b4829;
+    }
+
+    .play-game-btn:focus-visible,
+    .hud-btn:focus-visible,
+    .steer-btn:focus-visible {
+      outline: 3px solid #fde047;
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 600px) {
+      .game-hud {
+        gap: 8px;
+        padding: 7px 12px;
+        font-size: 11.5px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .bottle-hint,
       .scroll-backdrop,
@@ -327,6 +547,35 @@
   <div id="canvas-container" role="img" aria-label="Interactive 3D sunlit ocean scene with a floating glass bottle"></div>
   <div id="sr-status" class="sr-only" aria-live="polite"></div>
 
+  <div class="game-hud" id="game-hud" aria-label="Sailing game status">
+    <div class="hud-stat"><span class="lbl">Score</span><span id="hud-score">0</span></div>
+    <div class="hud-stat"><span class="lbl">Bottles</span><span id="hud-bottles">0</span></div>
+    <div class="hud-stat"><span class="lbl">Lives</span><span id="hud-lives">&#10084;&#10084;&#10084;</span></div>
+    <button class="hud-btn" id="mute-btn" type="button" aria-label="Toggle sound">Sound On</button>
+    <button class="hud-btn" id="exit-game-btn" type="button" aria-label="Exit to message in a bottle">Exit</button>
+  </div>
+
+  <div class="steer-controls" id="steer-controls">
+    <button class="steer-btn" id="steer-left-btn" type="button" aria-label="Steer boat left"><span class="steer-badge">&#9664;</span></button>
+    <button class="steer-btn" id="steer-right-btn" type="button" aria-label="Steer boat right"><span class="steer-badge">&#9654;</span></button>
+  </div>
+
+  <div class="game-over-modal" id="game-over-modal" role="dialog" aria-modal="true" aria-labelledby="go-title">
+    <div class="game-over-card">
+      <h2 id="go-title">Voyage Complete</h2>
+      <div class="game-over-stats">
+        <div class="go-stat-box"><div class="val" id="go-score">0</div><div class="lbl">Score</div></div>
+        <div class="go-stat-box"><div class="val" id="go-bottles">0</div><div class="lbl">Bottles</div></div>
+        <div class="go-stat-box"><div class="val" id="go-best">0</div><div class="lbl">Best</div></div>
+        <div class="go-stat-box"><div class="val" id="go-ramps">0</div><div class="lbl">Ramps</div></div>
+      </div>
+      <div class="scroll-actions">
+        <button class="scroll-btn primary" id="retry-game-btn" type="button">Sail Again</button>
+        <button class="scroll-btn secondary" id="go-exit-btn" type="button">Back to Bottle</button>
+      </div>
+    </div>
+  </div>
+
   <button class="bottle-hint" id="bottle-hint" type="button" aria-label="Open message in a bottle">
     Drag or arrows to orbit &bull; Scroll or +/- to zoom &bull; Click or press Enter to open
   </button>
@@ -336,11 +585,12 @@
       <div class="scroll-roller" aria-hidden="true"></div>
       <div class="scroll-paper">
         <div class="scroll-content">
-          <div class="wax-seal" aria-hidden="true">⛵</div>
+          <div class="wax-seal" aria-hidden="true">&#9875;</div>
           <h2 class="scroll-title" id="contact-name">Fermín Coronel</h2>
           <div class="scroll-divider" aria-hidden="true"></div>
           <div class="contact-list" id="contact-list"></div>
           <div class="scroll-actions">
+            <button class="scroll-btn primary" id="play-game-btn" type="button" aria-label="Play sailing mini-game">&#9973; Let's Go Sailing!</button>
             <button class="scroll-btn secondary" id="close-scroll-btn" type="button">Roll Back Up</button>
           </div>
         </div>
@@ -436,7 +686,8 @@
       uTime: { value: 0 },
       uSunDir: { value: sunDir },
       uBottlePos: { value: new THREE.Vector2(1.8, 5.2) },
-      uBottleInvMatrix: { value: new THREE.Matrix4() }
+      uBottleInvMatrix: { value: new THREE.Matrix4() },
+      uOceanScroll: { value: 0.0 }
     };
 
     // -------------------------------------------------------------------------
@@ -532,20 +783,23 @@
         uTime: sharedUniforms.uTime,
         uSunDir: sharedUniforms.uSunDir,
         uBottlePos: sharedUniforms.uBottlePos,
-        uBottleInvMatrix: sharedUniforms.uBottleInvMatrix
+        uBottleInvMatrix: sharedUniforms.uBottleInvMatrix,
+        uOceanScroll: sharedUniforms.uOceanScroll
       },
       vertexShader: /* glsl */ `
         uniform float uTime;
         uniform vec2 uBottlePos;
+        uniform float uOceanScroll;
         varying vec3 vWorldPos;
         varying vec3 vNormal;
         varying float vWaveCrest;
 
         float wave(vec2 worldXZ, float t) {
-          float w1 = sin(worldXZ.x * 0.28 + t * 1.55 + worldXZ.y * 0.12) * 0.32;
-          float w2 = cos(worldXZ.x * 0.52 - t * 2.1 + worldXZ.y * 0.44) * 0.18;
-          float w3 = sin((worldXZ.x + worldXZ.y) * 0.95 + t * 2.7) * 0.08;
-          float w4 = cos((worldXZ.x * 1.4 - worldXZ.y * 1.1) + t * 3.1) * 0.035;
+          float w1 = sin(dot(worldXZ, vec2(0.24, 0.22)) + t * 1.45) * 0.28;
+          float w2 = cos(dot(worldXZ, vec2(-0.34, 0.28)) - t * 1.85) * 0.22;
+          float w3 = sin(dot(worldXZ, vec2(0.08, -0.46)) + t * 2.15) * 0.16;
+          float w4 = sin(dot(worldXZ, vec2(0.68, 0.52)) + t * 2.75) * 0.09;
+          float w5 = cos(dot(worldXZ, vec2(-0.85, 0.62)) - t * 3.25) * 0.05;
 
           // Water displacement & concentric ripples around the floating bottle
           float d = length(worldXZ - uBottlePos);
@@ -553,19 +807,20 @@
           float meniscus = 0.13 * exp(-(d - 0.96) * (d - 0.96) * 7.5);
           float ripples = sin(d * 8.5 - t * 3.8) * exp(-d * 0.52) * 0.055 * smoothstep(0.4, 1.1, d);
 
-          return w1 + w2 + w3 + w4 + hullDip + meniscus + ripples;
+          return w1 + w2 + w3 + w4 + w5 + hullDip + meniscus + ripples;
         }
 
         void main() {
           vec3 pos = position;
           vec4 baseWp = modelMatrix * vec4(pos, 1.0);
-          float h = wave(baseWp.xz, uTime);
+          vec2 scrollXZ = baseWp.xz - vec2(0.0, uOceanScroll);
+          float h = wave(scrollXZ, uTime);
           pos.y += h;
 
           // Finite-difference normal (includes bottle displacement & ripples)
           float eps = 0.18;
-          float hx = wave(baseWp.xz + vec2(eps, 0.0), uTime);
-          float hz = wave(baseWp.xz + vec2(0.0, eps), uTime);
+          float hx = wave(scrollXZ + vec2(eps, 0.0), uTime);
+          float hz = wave(scrollXZ + vec2(0.0, eps), uTime);
           vec3 n = normalize(vec3(h - hx, eps, h - hz));
 
           vec4 wp = modelMatrix * vec4(pos, 1.0);
@@ -581,6 +836,7 @@
         uniform vec3 uSunDir;
         uniform vec2 uBottlePos;
         uniform mat4 uBottleInvMatrix;
+        uniform float uOceanScroll;
         varying vec3 vWorldPos;
         varying vec3 vNormal;
         varying float vWaveCrest;
@@ -627,7 +883,8 @@
           float camDist = length(cameraPosition - vWorldPos);
           float detailFade = clamp(1.0 - camDist / 110.0, 0.18, 1.0);
 
-          vec3 microN = rippleNormal(vWorldPos.xz, uTime, detailFade);
+          vec2 oceanXZ = vWorldPos.xz - vec2(0.0, uOceanScroll);
+          vec3 microN = rippleNormal(oceanXZ, uTime, detailFade);
           vec3 N = normalize(mix(vNormal, microN, 0.52));
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 L = normalize(uSunDir);
@@ -662,7 +919,7 @@
           float sunHalo = pow(NdotH, 42.0) * 0.32;
 
           // Individual diamond-like sun glints dancing across wavelets
-          vec2 glintCell = vWorldPos.xz * 4.5 + vec2(uTime * 0.9, -uTime * 0.7);
+          vec2 glintCell = oceanXZ * 4.5 + vec2(uTime * 0.9, -uTime * 0.7);
           float sparkleNoise = vnoise(glintCell * 2.2) * vnoise(glintCell * 4.7 + 19.1);
           float glintCone = smoothstep(0.935, 0.996, NdotH);
           float sunGlitter = smoothstep(0.28, 0.62, sparkleNoise) * glintCone * 4.6;
@@ -670,8 +927,8 @@
           waterCol += vec3(1.0, 0.97, 0.86) * (sunCore + sunHalo + sunGlitter);
 
           // Organic FBM seafoam on wave crests
-          float foamNoise = vnoise(vWorldPos.xz * 1.8 + vec2(uTime * 0.35, -uTime * 0.25)) * 0.6
-                          + vnoise(vWorldPos.xz * 4.6 - vec2(uTime * 0.5, uTime * 0.4)) * 0.4;
+          float foamNoise = vnoise(oceanXZ * 1.8 + vec2(uTime * 0.35, -uTime * 0.25)) * 0.6
+                          + vnoise(oceanXZ * 4.6 - vec2(uTime * 0.5, uTime * 0.4)) * 0.4;
           float foam = smoothstep(0.56, 0.92, vWaveCrest * 0.75 + foamNoise * 0.45) * 0.52 * detailFade;
 
           // Frothy contact foam where the bottle displaces the water
@@ -994,11 +1251,13 @@
     // 6. Wave Height Sampler (Syncs Bottle Buoyancy with Ocean Shader)
     // -------------------------------------------------------------------------
     function sampleWave(x, z, t) {
-      const w1 = Math.sin(x * 0.28 + t * 1.55 + z * 0.12) * 0.32;
-      const w2 = Math.cos(x * 0.52 - t * 2.1 + z * 0.44) * 0.18;
-      const w3 = Math.sin((x + z) * 0.95 + t * 2.7) * 0.08;
-      const w4 = Math.cos((x * 1.4 - z * 1.1) + t * 3.1) * 0.035;
-      return w1 + w2 + w3 + w4;
+      const sz = z - sharedUniforms.uOceanScroll.value;
+      const w1 = Math.sin(x * 0.24 + sz * 0.22 + t * 1.45) * 0.28;
+      const w2 = Math.cos(x * -0.34 + sz * 0.28 - t * 1.85) * 0.22;
+      const w3 = Math.sin(x * 0.08 + sz * -0.46 + t * 2.15) * 0.16;
+      const w4 = Math.sin(x * 0.68 + sz * 0.52 + t * 2.75) * 0.09;
+      const w5 = Math.cos(x * -0.85 + sz * 0.62 - t * 3.25) * 0.05;
+      return w1 + w2 + w3 + w4 + w5;
     }
 
     // -------------------------------------------------------------------------
@@ -1137,6 +1396,22 @@
 
     // Keyboard accessibility: Escape, focus trap inside dialog, and Arrow/+/- camera controls
     window.addEventListener('keydown', (e) => {
+      if (gameMode) {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          ensureAudio();
+          steerInput.left = true;
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          e.preventDefault();
+          ensureAudio();
+          steerInput.right = true;
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          exitMiniGame();
+        }
+        return;
+      }
+
       if (bottleState === 'open') {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -1185,7 +1460,704 @@
     });
 
     // -------------------------------------------------------------------------
-    // 8. Animation Loop (60 FPS)
+    // 8. Sailing Mini-Game (Bottles, Red/White Buoys, Yellow Boundary Ropes, Ramps)
+    // -------------------------------------------------------------------------
+    let gameMode = false;
+    let gameOver = false;
+    let soundMuted = false;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx && !soundMuted) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playSfx(type) {
+      if (soundMuted || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'bottle') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587, now);
+        osc.frequency.exponentialRampToValueAtTime(987, now + 0.14);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } else if (type === 'ramp') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+    const gameGroup = new THREE.Group();
+    gameGroup.visible = false;
+    scene.add(gameGroup);
+
+    const LANE_HALF_W = 7.4;
+    const COURSE_LEN = 95;
+    const BOAT_Z = 5.5;
+
+    // Player Sailing Boat (Sculpted Hull, Teak Deck, Cabin, Mast, Boom, Billowing Sails)
+    const boatGroup = new THREE.Group();
+    gameGroup.add(boatGroup);
+
+    const hullMatG = new THREE.MeshStandardMaterial({ color: 0x6b381b, roughness: 0.62 });
+    const hullWhiteMatG = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
+    const deckMatG = new THREE.MeshStandardMaterial({ color: 0xd6ac75, roughness: 0.78 });
+    const cabinMatG = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+    const sailMatG = new THREE.MeshStandardMaterial({ color: 0xfdf9f0, roughness: 0.6, side: THREE.DoubleSide });
+    const trimMatG = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 });
+
+    // Sculpted hull planform (pointed bow at -Z, curved beam, flat transom at +Z)
+    const hullShape = new THREE.Shape();
+    hullShape.moveTo(0, -1.95);
+    hullShape.bezierCurveTo(0.55, -1.25, 0.74, -0.35, 0.68, 0.85);
+    hullShape.lineTo(0.54, 1.38);
+    hullShape.lineTo(-0.54, 1.38);
+    hullShape.lineTo(-0.68, 0.85);
+    hullShape.bezierCurveTo(-0.74, -0.35, -0.55, -1.25, 0, -1.95);
+
+    const hullGeo = new THREE.ExtrudeGeometry(hullShape, {
+      depth: 0.54,
+      bevelEnabled: true,
+      bevelThickness: 0.1,
+      bevelSize: 0.08,
+      bevelSegments: 3
+    });
+    hullGeo.rotateX(Math.PI / 2);
+    hullGeo.translate(0, 0.34, 0);
+    const boatHull = new THREE.Mesh(hullGeo, hullMatG);
+    boatGroup.add(boatHull);
+
+    // Upper white hull sheer band
+    const sheerGeo = new THREE.ExtrudeGeometry(hullShape, {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.04,
+      bevelSegments: 2
+    });
+    sheerGeo.rotateX(Math.PI / 2);
+    sheerGeo.translate(0, 0.44, 0);
+    sheerGeo.scale(1.03, 1.0, 1.02);
+    const boatSheer = new THREE.Mesh(sheerGeo, hullWhiteMatG);
+    boatGroup.add(boatSheer);
+
+    // Crimson waterline accent
+    const stripeGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.06, bevelEnabled: false });
+    stripeGeo.rotateX(Math.PI / 2);
+    stripeGeo.translate(0, 0.25, 0);
+    stripeGeo.scale(1.07, 1.0, 1.04);
+    boatGroup.add(new THREE.Mesh(stripeGeo, trimMatG));
+
+    // Teak Deck inset
+    const deckGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.05, bevelEnabled: false });
+    deckGeo.rotateX(Math.PI / 2);
+    deckGeo.translate(0, 0.48, 0);
+    deckGeo.scale(0.88, 1.0, 0.92);
+    boatGroup.add(new THREE.Mesh(deckGeo, deckMatG));
+
+    // Cabin & Cockpit Trim
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 0.85), cabinMatG);
+    cabin.position.set(0, 0.58, 0.35);
+    boatGroup.add(cabin);
+    const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.89), trimMatG);
+    cabinRoof.position.set(0, 0.72, 0.35);
+    boatGroup.add(cabinRoof);
+
+    // Bowsprit & Mast & Spreader & Boom
+    const bowsprit = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.95, 8), hullMatG);
+    bowsprit.rotation.x = Math.PI / 2 - 0.16;
+    bowsprit.position.set(0, 0.56, -2.05);
+    boatGroup.add(bowsprit);
+
+    const boatMast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.072, 3.15, 12), hullMatG);
+    boatMast.position.set(0, 1.98, -0.22);
+    boatGroup.add(boatMast);
+
+    const spreader = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.75, 8), hullMatG);
+    spreader.rotation.z = Math.PI / 2;
+    spreader.position.set(0, 2.35, -0.22);
+    boatGroup.add(spreader);
+
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 1.45, 8), hullMatG);
+    boom.rotation.x = Math.PI / 2;
+    boom.rotation.y = 0.14;
+    boom.position.set(0.1, 0.92, 0.5);
+    boatGroup.add(boom);
+
+    // Billowing Main Sail (curved vertices)
+    const mainSailGeo = new THREE.PlaneGeometry(1.38, 2.35, 10, 12);
+    const mPos = mainSailGeo.attributes.position;
+    for (let i = 0; i < mPos.count; i++) {
+      const u = (mPos.getX(i) + 0.69) / 1.38;
+      const v = (mPos.getY(i) + 1.175) / 2.35;
+      // Taper sail width toward top
+      mPos.setX(i, mPos.getX(i) * (1.0 - v * 0.42));
+      // Wind belly curve
+      const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.28;
+      mPos.setZ(i, belly);
+    }
+    mainSailGeo.computeVertexNormals();
+    const mainSail = new THREE.Mesh(mainSailGeo, sailMatG);
+    mainSail.position.set(0.14, 2.12, 0.42);
+    mainSail.rotation.y = Math.PI / 2 + 0.16;
+    boatGroup.add(mainSail);
+
+    // Billowing Jib Sail
+    const jibGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 3.25, -0.22),
+      new THREE.Vector3(0.08, 0.68, -2.18),
+      new THREE.Vector3(0.16, 0.85, -0.25)
+    ]);
+    jibGeo.computeVertexNormals();
+    const jibSail = new THREE.Mesh(jibGeo, sailMatG);
+    boatGroup.add(jibSail);
+
+    // Masthead pennant
+    const pennant = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 0.42), trimMatG);
+    pennant.position.set(0, 3.55, 0.0);
+    boatGroup.add(pennant);
+
+    // Yellow Round Boundary Buoys + Ropes in Between (Left & Right)
+    const boundarySegments = 20;
+    const boundaryStep = COURSE_LEN / boundarySegments;
+    const yellowBuoyGeo = new THREE.SphereGeometry(0.42, 14, 12);
+    const yellowBuoyMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.08 });
+    const ropeGeo = new THREE.CylinderGeometry(0.055, 0.055, 1.0, 8);
+    ropeGeo.rotateX(Math.PI / 2);
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9a760, roughness: 0.85 });
+
+    const boundaryPairs = [];
+    for (let side of [-1, 1]) {
+      const buoys = [];
+      const ropes = [];
+      for (let i = 0; i < boundarySegments; i++) {
+        const b = new THREE.Mesh(yellowBuoyGeo, yellowBuoyMat);
+        b.position.set(side * LANE_HALF_W, 0, BOAT_Z + 10 - i * boundaryStep);
+        gameGroup.add(b);
+        buoys.push(b);
+
+        const r = new THREE.Mesh(ropeGeo, ropeMat);
+        gameGroup.add(r);
+        ropes.push(r);
+      }
+      boundaryPairs.push({ side, buoys, ropes });
+    }
+
+    // Helper: Create Collectible Bottle Mesh
+    const miniBottleGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.78, 12);
+    const miniBottleMat = new THREE.MeshStandardMaterial({
+      color: 0x5eead4,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.15,
+      metalness: 0.1
+    });
+    const miniCorkGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.2, 10);
+    const miniCorkMat = new THREE.MeshStandardMaterial({ color: 0xc28e5c, roughness: 0.9 });
+    const miniScrollGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.52, 10);
+    const miniScrollMat = new THREE.MeshStandardMaterial({ color: 0xf6e8c9, roughness: 0.8 });
+
+    function makeCollectibleBottle() {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(miniBottleGeo, miniBottleMat));
+      const c = new THREE.Mesh(miniCorkGeo, miniCorkMat);
+      c.position.y = 0.45;
+      g.add(c);
+      const s = new THREE.Mesh(miniScrollGeo, miniScrollMat);
+      g.add(s);
+      g.rotation.z = 0.25;
+      return g;
+    }
+
+    // Helper: Create Red-and-White Striped Sea Buoy (Obstacle)
+    const rwRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+    const rwWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+    const rwBaseGeo = new THREE.CylinderGeometry(0.55, 0.62, 0.5, 16);
+    const rwMidGeo = new THREE.CylinderGeometry(0.48, 0.55, 0.5, 16);
+    const rwTopGeo = new THREE.CylinderGeometry(0.36, 0.48, 0.5, 16);
+    const rwCapGeo = new THREE.ConeGeometry(0.25, 0.45, 14);
+
+    function makeRedWhiteBuoy() {
+      const g = new THREE.Group();
+      const b1 = new THREE.Mesh(rwBaseGeo, rwRedMat);
+      b1.position.y = 0.05;
+      const b2 = new THREE.Mesh(rwMidGeo, rwWhiteMat);
+      b2.position.y = 0.55;
+      const b3 = new THREE.Mesh(rwTopGeo, rwRedMat);
+      b3.position.y = 1.05;
+      const b4 = new THREE.Mesh(rwCapGeo, rwWhiteMat);
+      b4.position.y = 1.50;
+      g.add(b1, b2, b3, b4);
+      return g;
+    }
+
+    // Helper: Create Water Ramp
+    const rampWoodMat = new THREE.MeshStandardMaterial({ color: 0xb4692e, roughness: 0.75 });
+    const rampTrimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+
+    function makeRamp() {
+      const g = new THREE.Group();
+      const shape = new THREE.Shape();
+      shape.moveTo(-1.8, 0);
+      shape.lineTo(1.8, 0.95);
+      shape.lineTo(1.8, -0.15);
+      shape.lineTo(-1.8, -0.15);
+      shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 2.1, bevelEnabled: false });
+      geo.rotateY(Math.PI / 2);
+      geo.translate(-1.05, 0, 0);
+      // Low end faces +Z (approaching boat), high launch lip faces -Z
+      const mesh = new THREE.Mesh(geo, rampWoodMat);
+      g.add(mesh);
+
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.1, 0.35), rampTrimMat);
+      stripe.position.set(0, 0.92, -1.65);
+      g.add(stripe);
+      return g;
+    }
+
+    // Pools for bottles, red-white buoys, and ramps
+    const bottlePool = Array.from({ length: 12 }, () => {
+      const m = makeCollectibleBottle();
+      gameGroup.add(m);
+      return { mesh: m, active: false, x: 0, z: 0, yOffset: 0 };
+    });
+
+    const obstaclePool = Array.from({ length: 12 }, () => {
+      const m = makeRedWhiteBuoy();
+      gameGroup.add(m);
+      return { mesh: m, active: false, x: 0, z: 0, hit: false };
+    });
+
+    const rampPool = Array.from({ length: 4 }, () => {
+      const m = makeRamp();
+      gameGroup.add(m);
+      return { mesh: m, active: false, x: 0, z: 0, triggered: false };
+    });
+
+    // Game state
+    const steerInput = { left: false, right: false };
+    let boatX = 0;
+    let boatVelX = 0;
+    let boatAirY = 0;
+    let boatVelY = 0;
+    let invulnTimer = 0;
+    let gameScore = 0;
+    let gameBottles = 0;
+    let gameRamps = 0;
+    let gameLives = 3;
+    let gameSpeed = 14.0;
+    let spawnTimer = 0;
+    let rampTimer = 2.5;
+    let bestScore = 0;
+    try { bestScore = parseInt(localStorage.getItem('mib_best_score') || '0', 10) || 0; } catch (e) {}
+
+    const playGameBtn = document.getElementById('play-game-btn');
+    const gameHud = document.getElementById('game-hud');
+    const steerControls = document.getElementById('steer-controls');
+    const gameOverModal = document.getElementById('game-over-modal');
+    const hudScore = document.getElementById('hud-score');
+    const hudBottles = document.getElementById('hud-bottles');
+    const hudLives = document.getElementById('hud-lives');
+    const muteBtn = document.getElementById('mute-btn');
+    const exitGameBtn = document.getElementById('exit-game-btn');
+    const retryGameBtn = document.getElementById('retry-game-btn');
+    const goExitBtn = document.getElementById('go-exit-btn');
+    const steerLeftBtn = document.getElementById('steer-left-btn');
+    const steerRightBtn = document.getElementById('steer-right-btn');
+
+    function updateHud() {
+      hudScore.textContent = Math.floor(gameScore);
+      hudBottles.textContent = gameBottles;
+      hudLives.textContent = '❤'.repeat(Math.max(0, gameLives)) + '♡'.repeat(Math.max(0, 3 - gameLives));
+    }
+
+    function resetGameRun() {
+      boatX = 0;
+      boatVelX = 0;
+      boatAirY = 0;
+      boatVelY = 0;
+      invulnTimer = 0;
+      gameScore = 0;
+      gameBottles = 0;
+      gameRamps = 0;
+      gameLives = 3;
+      gameSpeed = 14.5;
+      spawnTimer = 0.2;
+      rampTimer = 2.8;
+      gameOver = false;
+      boatGroup.visible = true;
+
+      bottlePool.forEach((p) => { p.active = false; p.mesh.visible = false; });
+      obstaclePool.forEach((p) => { p.active = false; p.mesh.visible = false; p.hit = false; });
+      rampPool.forEach((p) => { p.active = false; p.mesh.visible = false; p.triggered = false; });
+
+      gameOverModal.classList.remove('active');
+      updateHud();
+    }
+
+    function startMiniGame() {
+      ensureAudio();
+      gameMode = true;
+      controls.enabled = false;
+      bottleAnchor.visible = false;
+      // Move ocean cutout far away so no hole appears in mini-game
+      sharedUniforms.uBottleInvMatrix.value.makeTranslation(0, 999, 0);
+
+      scrollBackdrop.classList.remove('unrolled');
+      scrollBackdrop.classList.remove('visible');
+      scrollBackdrop.setAttribute('aria-hidden', 'true');
+      bottleState = 'closed';
+      scrollGroup.visible = true;
+      corkMesh.position.set(0, 2.1, 0);
+      corkMesh.rotation.set(0, 0, 0);
+      scrollGroup.position.set(0.06, -0.32, 0);
+      scrollGroup.rotation.set(0, 0, -0.14);
+      scrollGroup.scale.setScalar(1);
+
+      hintEl.classList.add('hidden');
+      gameHud.classList.add('active');
+      steerControls.classList.add('active');
+      gameGroup.visible = true;
+
+      camera.position.set(0, 4.6, 13.8);
+      camera.lookAt(0, 0.8, -8);
+
+      resetGameRun();
+      announce('Sailing mini-game started. Use Left and Right arrows or buttons to steer.');
+    }
+
+    function exitMiniGame() {
+      gameMode = false;
+      gameOver = false;
+      gameGroup.visible = false;
+      gameHud.classList.remove('active');
+      steerControls.classList.remove('active');
+      gameOverModal.classList.remove('active');
+
+      bottleAnchor.visible = true;
+      hintEl.classList.remove('hidden');
+      hintEl.removeAttribute('aria-hidden');
+      hintEl.tabIndex = 0;
+      controls.enabled = true;
+      camera.position.set(0, 4.2, 13.5);
+      controls.target.set(0, 2.54, 2.0);
+      controls.update();
+      updateBottlePlacement();
+      announce('Returned to message in a bottle scene.');
+    }
+
+    function triggerGameOver() {
+      gameOver = true;
+      if (Math.floor(gameScore) > bestScore) {
+        bestScore = Math.floor(gameScore);
+        try { localStorage.setItem('mib_best_score', String(bestScore)); } catch (e) {}
+      }
+      document.getElementById('go-score').textContent = Math.floor(gameScore);
+      document.getElementById('go-bottles').textContent = gameBottles;
+      document.getElementById('go-best').textContent = bestScore;
+      document.getElementById('go-ramps').textContent = gameRamps;
+      gameOverModal.classList.add('active');
+      retryGameBtn.focus();
+    }
+
+    playGameBtn.addEventListener('click', startMiniGame);
+    exitGameBtn.addEventListener('click', exitMiniGame);
+    goExitBtn.addEventListener('click', exitMiniGame);
+    retryGameBtn.addEventListener('click', () => {
+      ensureAudio();
+      resetGameRun();
+    });
+
+    muteBtn.addEventListener('click', () => {
+      soundMuted = !soundMuted;
+      muteBtn.textContent = soundMuted ? 'Muted' : 'Sound On';
+      if (!soundMuted) ensureAudio();
+    });
+
+    // Left / Right button & touch handlers
+    function bindSteerBtn(btn, dir) {
+      const setOn = (e) => {
+        e.preventDefault();
+        ensureAudio();
+        steerInput[dir] = true;
+        btn.classList.add('pressed');
+      };
+      const setOff = () => {
+        steerInput[dir] = false;
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('pointerdown', setOn);
+      btn.addEventListener('pointerup', setOff);
+      btn.addEventListener('pointerleave', setOff);
+      btn.addEventListener('pointercancel', setOff);
+    }
+    bindSteerBtn(steerLeftBtn, 'left');
+    bindSteerBtn(steerRightBtn, 'right');
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') steerInput.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') steerInput.right = false;
+    });
+
+    function spawnRow() {
+      const lanes = [-5.2, -2.6, 0, 2.6, 5.2];
+      const spawnZ = BOAT_Z - COURSE_LEN + 8;
+
+      // Exclude lanes that would intersect any nearby active ramp
+      const safeObsLanes = lanes.filter((lx) =>
+        !rampPool.some((r) => r.active && Math.abs(r.z - spawnZ) < 7.5 && Math.abs(r.x - lx) < 2.8)
+      );
+
+      let obsLane = null;
+      if (safeObsLanes.length > 0) {
+        obsLane = safeObsLanes[Math.floor(Math.random() * safeObsLanes.length)];
+        const obs = obstaclePool.find((p) => !p.active);
+        if (obs) {
+          obs.active = true;
+          obs.hit = false;
+          obs.x = obsLane + (Math.random() - 0.5) * 0.6;
+          obs.z = spawnZ;
+          obs.mesh.visible = true;
+        }
+      }
+
+      if (Math.random() < 0.78) {
+        const safeBottleLanes = safeObsLanes.filter((l) => l !== obsLane);
+        if (safeBottleLanes.length > 0) {
+          const bLane = safeBottleLanes[Math.floor(Math.random() * safeBottleLanes.length)];
+          const btl = bottlePool.find((p) => !p.active);
+          if (btl) {
+            btl.active = true;
+            btl.x = bLane + (Math.random() - 0.5) * 0.5;
+            btl.z = spawnZ;
+            btl.yOffset = 0;
+            btl.mesh.visible = true;
+          }
+        }
+      }
+    }
+
+    function spawnRamp() {
+      const rmp = rampPool.find((p) => !p.active);
+      if (!rmp) return;
+      const spawnZ = BOAT_Z - COURSE_LEN + 8;
+
+      // Pick a ramp X position clear of any nearby red-and-white buoys
+      let chosenX = null;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const candX = (Math.random() - 0.5) * (LANE_HALF_W * 1.45);
+        const overlapsBuoy = obstaclePool.some(
+          (o) => o.active && Math.abs(o.z - spawnZ) < 7.5 && Math.abs(o.x - candX) < 2.8
+        );
+        if (!overlapsBuoy) {
+          chosenX = candX;
+          break;
+        }
+      }
+      if (chosenX === null) return;
+
+      rmp.active = true;
+      rmp.triggered = false;
+      rmp.x = chosenX;
+      rmp.z = spawnZ;
+      rmp.mesh.visible = true;
+
+      // Place an aerial bonus bottle right after the ramp
+      const btl = bottlePool.find((p) => !p.active);
+      if (btl) {
+        btl.active = true;
+        btl.x = rmp.x;
+        btl.z = rmp.z - 5.2;
+        btl.yOffset = 2.15;
+        btl.mesh.visible = true;
+      }
+    }
+
+    function updateMiniGame(dt, elapsed) {
+      if (gameOver) return;
+
+      // Gradually increase speed at each 100-point milestone (100, 200, 300, ...)
+      const speedTier = Math.floor(gameScore / 100);
+      const targetSpeed = Math.min(34.0, 14.5 + speedTier * 2.2);
+      gameSpeed = THREE.MathUtils.lerp(gameSpeed, targetSpeed, Math.min(1, dt * 1.5));
+      gameScore += dt * 4.0;
+      sharedUniforms.uOceanScroll.value += gameSpeed * dt;
+
+      // Left / Right steering only
+      const steerDir = (steerInput.right ? 1 : 0) - (steerInput.left ? 1 : 0);
+      const targetVx = steerDir * 10.5;
+      boatVelX = THREE.MathUtils.lerp(boatVelX, targetVx, Math.min(1, dt * 10));
+      boatX = THREE.MathUtils.clamp(boatX + boatVelX * dt, -LANE_HALF_W + 0.95, LANE_HALF_W - 0.95);
+
+      // Parabolic jump physics from ramps
+      if (boatAirY > 0 || boatVelY > 0) {
+        boatVelY -= 24.0 * dt;
+        boatAirY += boatVelY * dt;
+        if (boatAirY <= 0) {
+          boatAirY = 0;
+          boatVelY = 0;
+        }
+      }
+
+      const waveY = sampleWave(boatX, BOAT_Z, elapsed);
+      boatGroup.position.set(boatX, waveY + 0.1 + boatAirY, BOAT_Z);
+      boatGroup.rotation.z = -boatVelX * 0.042;
+      boatGroup.rotation.x = boatAirY > 0 ? Math.max(-0.35, Math.min(0.45, boatVelY * 0.045)) : Math.sin(elapsed * 2.5) * 0.04;
+      boatGroup.rotation.y = -boatVelX * 0.025;
+
+      // Invulnerability blink
+      if (invulnTimer > 0) {
+        invulnTimer -= dt;
+        boatGroup.visible = Math.floor(invulnTimer * 14) % 2 === 0;
+        if (invulnTimer <= 0) boatGroup.visible = true;
+      }
+
+      // Camera gently follows boat horizontally
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, boatX * 0.45, dt * 4.5);
+      camera.lookAt(boatX * 0.35, 0.9, -8);
+
+      // Scroll yellow round boundary buoys + ropes in between
+      for (const sideObj of boundaryPairs) {
+        const buoys = sideObj.buoys;
+        const ropes = sideObj.ropes;
+        for (let i = 0; i < buoys.length; i++) {
+          const b = buoys[i];
+          b.position.z += gameSpeed * dt;
+          if (b.position.z > BOAT_Z + 12) {
+            b.position.z -= COURSE_LEN;
+          }
+          b.position.y = sampleWave(b.position.x, b.position.z, elapsed) + 0.05;
+        }
+        // Connect each buoy to its neighbor ahead in Z
+        for (let i = 0; i < buoys.length; i++) {
+          const a = buoys[i];
+          const next = buoys[(i + 1) % buoys.length];
+          const r = ropes[i];
+          const dz = next.position.z - a.position.z;
+          if (Math.abs(dz) > boundaryStep * 1.6) {
+            r.visible = false;
+          } else {
+            r.visible = true;
+            r.position.set(
+              (a.position.x + next.position.x) * 0.5,
+              (a.position.y + next.position.y) * 0.5,
+              (a.position.z + next.position.z) * 0.5
+            );
+            const dist = a.position.distanceTo(next.position);
+            r.scale.set(1, 1, dist);
+            r.lookAt(next.position);
+          }
+        }
+      }
+
+      // Spawn obstacles, bottles & ramps
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnRow();
+        spawnTimer = Math.max(0.55, 1.15 - (gameSpeed - 14.5) * 0.035);
+      }
+
+      rampTimer -= dt;
+      if (rampTimer <= 0) {
+        spawnRamp();
+        rampTimer = 3.2 + Math.random() * 2.4;
+      }
+
+      // Update collectible bottles
+      for (const btl of bottlePool) {
+        if (!btl.active) continue;
+        btl.z += gameSpeed * dt;
+        const wy = sampleWave(btl.x, btl.z, elapsed);
+        btl.mesh.position.set(btl.x, wy + 0.25 + btl.yOffset, btl.z);
+        btl.mesh.rotation.y += dt * 2.2;
+
+        if (Math.abs(btl.z - BOAT_Z) < 1.35 && Math.abs(btl.x - boatX) < 1.15 && Math.abs(boatAirY - btl.yOffset) < 1.6) {
+          btl.active = false;
+          btl.mesh.visible = false;
+          gameBottles += 1;
+          gameScore += btl.yOffset > 0 ? 25 : 10;
+          playSfx('bottle');
+        } else if (btl.z > BOAT_Z + 10) {
+          btl.active = false;
+          btl.mesh.visible = false;
+        }
+      }
+
+      // Update ramps
+      for (const rmp of rampPool) {
+        if (!rmp.active) continue;
+        rmp.z += gameSpeed * dt;
+        const wy = sampleWave(rmp.x, rmp.z, elapsed);
+        rmp.mesh.position.set(rmp.x, wy - 0.05, rmp.z);
+
+        if (!rmp.triggered && Math.abs(rmp.z - BOAT_Z) < 1.8 && Math.abs(rmp.x - boatX) < 1.35 && boatAirY < 0.8) {
+          rmp.triggered = true;
+          boatVelY = 9.8;
+          boatAirY = 0.25;
+          gameRamps += 1;
+          gameScore += 25;
+          playSfx('ramp');
+        } else if (rmp.z > BOAT_Z + 12) {
+          rmp.active = false;
+          rmp.mesh.visible = false;
+        }
+      }
+
+      // Update red-and-white buoys (skip/dodge or jump over!)
+      for (const obs of obstaclePool) {
+        if (!obs.active) continue;
+        obs.z += gameSpeed * dt;
+        const wy = sampleWave(obs.x, obs.z, elapsed);
+        obs.mesh.position.set(obs.x, wy + 0.05, obs.z);
+        obs.mesh.rotation.z = Math.sin(elapsed * 2.4 + obs.x) * 0.1;
+
+        if (!obs.hit && invulnTimer <= 0 && boatAirY < 1.25 && Math.abs(obs.z - BOAT_Z) < 1.25 && Math.abs(obs.x - boatX) < 1.05) {
+          obs.hit = true;
+          gameLives -= 1;
+          invulnTimer = 1.4;
+          playSfx('hit');
+          if (gameLives <= 0) {
+            updateHud();
+            triggerGameOver();
+            return;
+          }
+        } else if (obs.z > BOAT_Z + 10) {
+          obs.active = false;
+          obs.mesh.visible = false;
+        }
+      }
+
+      updateHud();
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. Animation Loop (60 FPS)
     // -------------------------------------------------------------------------
     const clock = new THREE.Clock();
 
@@ -1194,6 +2166,12 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
       sharedUniforms.uTime.value = elapsed;
+
+      if (gameMode) {
+        updateMiniGame(dt, elapsed);
+        renderer.render(scene, camera);
+        return;
+      }
 
       // Smooth hover highlight
       glassMat.uniforms.uHover.value = THREE.MathUtils.lerp(
