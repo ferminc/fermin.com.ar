@@ -590,7 +590,7 @@
           <div class="scroll-divider" aria-hidden="true"></div>
           <div class="contact-list" id="contact-list"></div>
           <div class="scroll-actions">
-            <button class="scroll-btn primary" id="play-game-btn" type="button" aria-label="Play sailing mini-game">&#9973; Let's Go Sailing!</button>
+            <button class="scroll-btn primary" id="play-game-btn" type="button" aria-label="Let's Go Sailing!">&#9973; Let's Go Sailing!</button>
             <button class="scroll-btn secondary" id="close-scroll-btn" type="button">Roll Back Up</button>
           </div>
         </div>
@@ -616,7 +616,6 @@
 
     const contactListEl = document.getElementById('contact-list');
     const fields = [
-      //{ label: 'Name', value: CONTACT_INFO.name, href: null },
       { label: 'Email', value: CONTACT_INFO.email, href: `mailto:${CONTACT_INFO.email}` }
     ];
 
@@ -1826,8 +1825,10 @@
       gameMode = true;
       controls.enabled = false;
       bottleAnchor.visible = false;
-      // Move ocean cutout far away so no hole appears in mini-game
+      // Reset ocean scroll & move bottle cutout/contact-foam ring far away during mini-game
+      sharedUniforms.uOceanScroll.value = 0.0;
       sharedUniforms.uBottleInvMatrix.value.makeTranslation(0, 999, 0);
+      sharedUniforms.uBottlePos.value.set(9999, 9999);
 
       scrollBackdrop.classList.remove('unrolled');
       scrollBackdrop.classList.remove('visible');
@@ -1855,6 +1856,7 @@
     function exitMiniGame() {
       gameMode = false;
       gameOver = false;
+      sharedUniforms.uOceanScroll.value = 0.0;
       gameGroup.visible = false;
       gameHud.classList.remove('active');
       steerControls.classList.remove('active');
@@ -1931,7 +1933,7 @@
 
       // Exclude lanes that would intersect any nearby active ramp
       const safeObsLanes = lanes.filter((lx) =>
-        !rampPool.some((r) => r.active && Math.abs(r.z - spawnZ) < 7.5 && Math.abs(r.x - lx) < 2.8)
+        !rampPool.some((r) => r.active && Math.abs(r.z - spawnZ) < 8.5 && Math.abs(r.x - lx) < 3.0)
       );
 
       let obsLane = null;
@@ -1968,14 +1970,17 @@
       if (!rmp) return;
       const spawnZ = BOAT_Z - COURSE_LEN + 8;
 
-      // Pick a ramp X position clear of any nearby red-and-white buoys
+      // Pick a ramp X position clear of any nearby red-and-white buoys AND floating bottles
       let chosenX = null;
-      for (let attempt = 0; attempt < 8; attempt++) {
+      for (let attempt = 0; attempt < 10; attempt++) {
         const candX = (Math.random() - 0.5) * (LANE_HALF_W * 1.45);
         const overlapsBuoy = obstaclePool.some(
-          (o) => o.active && Math.abs(o.z - spawnZ) < 7.5 && Math.abs(o.x - candX) < 2.8
+          (o) => o.active && Math.abs(o.z - spawnZ) < 8.5 && Math.abs(o.x - candX) < 3.0
         );
-        if (!overlapsBuoy) {
+        const overlapsBottle = bottlePool.some(
+          (b) => b.active && b.yOffset === 0 && Math.abs(b.z - spawnZ) < 8.5 && Math.abs(b.x - candX) < 3.0
+        );
+        if (!overlapsBuoy && !overlapsBottle) {
           chosenX = candX;
           break;
         }
