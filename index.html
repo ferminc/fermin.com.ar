@@ -45,6 +45,7 @@
       position: fixed;
       bottom: 24px;
       left: 24px;
+      max-width: calc(100vw - 48px);
       z-index: 10;
       background: rgba(10, 28, 48, 0.84);
       backdrop-filter: blur(10px);
@@ -515,11 +516,35 @@
       outline-offset: 3px;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .game-hud {
-        gap: 8px;
-        padding: 7px 12px;
+        top: 10px;
+        width: calc(100vw - 20px);
+        max-width: 420px;
+        flex-wrap: wrap;
+        justify-content: center;
+        white-space: normal;
+        gap: 6px 12px;
+        padding: 8px 12px;
+        border-radius: 16px;
+        font-size: 12px;
+      }
+
+      .hud-btn {
+        padding: 4px 10px;
         font-size: 11.5px;
+      }
+
+      .bottle-hint {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        max-width: none;
+        text-align: center;
+        border-radius: 16px;
+        padding: 10px 14px;
+        font-size: 12px;
+        line-height: 1.35;
       }
     }
 
@@ -728,12 +753,26 @@
           );
         }
 
+        const mat2 CLOUD_ROT = mat2(0.80, 0.60, -0.60, 0.80);
+
         float fbm(vec2 p) {
           float v = 0.0;
           float a = 0.5;
-          for (int i = 0; i < 4; i++) {
+          for (int i = 0; i < 5; i++) {
             v += a * noise(p);
-            p *= 2.04;
+            p = CLOUD_ROT * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        float billowFbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            float n = 1.0 - abs(noise(p) * 2.0 - 1.0);
+            v += a * n * n;
+            p = CLOUD_ROT * p * 2.07 + vec2(9.2, 13.5);
             a *= 0.5;
           }
           return v;
@@ -756,13 +795,49 @@
           sky += vec3(1.0, 0.94, 0.78) * pow(sunDot, 16.0) * 0.35;
           sky += vec3(1.0, 0.98, 0.90) * pow(sunDot, 380.0) * 1.4;
 
-          // Soft sunlit clouds above horizon
-          if (d.y > 0.03) {
-            vec2 cloudUv = d.xz / (d.y + 0.18) * 1.4 + vec2(uTime * 0.012, uTime * 0.005);
-            float c = fbm(cloudUv);
-            float cloudMask = smoothstep(0.50, 0.78, c) * smoothstep(0.03, 0.22, d.y);
-            vec3 cloudCol = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.98, 0.94), pow(sunDot, 4.0));
-            sky = mix(sky, cloudCol, cloudMask * 0.72);
+          // Multi-layered volumetric-style clouds above horizon
+          if (d.y > 0.015) {
+            vec3 sunDirN = normalize(uSunDir);
+            float horizonFade = smoothstep(0.015, 0.19, d.y);
+            float distHaze = 1.0 - smoothstep(0.02, 0.34, d.y);
+
+            // High wispy cirrus streaks
+            vec2 cirrusUv = d.xz / (d.y + 0.34) * vec2(0.55, 1.65) + vec2(uTime * 0.0035, uTime * 0.0012);
+            float cirrusWarp = fbm(cirrusUv * 0.7);
+            float cirrus = smoothstep(0.56, 0.84, fbm(cirrusUv + cirrusWarp * 0.4)) * smoothstep(0.04, 0.26, d.y);
+            vec3 cirrusCol = mix(vec3(0.90, 0.95, 1.0), vec3(1.0, 0.98, 0.94), pow(sunDot, 3.0));
+            sky = mix(sky, cirrusCol, cirrus * 0.24);
+
+            // Main billowing cumulus layer with directional self-shadowing
+            vec2 cloudUv = d.xz / (d.y + 0.16) * 1.15 + vec2(uTime * 0.010, uTime * 0.004);
+            vec2 warp = vec2(fbm(cloudUv * 0.45), fbm(cloudUv * 0.45 + vec2(5.2, 1.3))) - 0.5;
+            vec2 p = cloudUv + warp * 0.55;
+
+            float baseShape = fbm(p);
+            float puff = billowFbm(p * 1.9);
+            float shape = mix(baseShape, puff, 0.30);
+            float dens = smoothstep(0.49, 0.77, shape);
+
+            // Directional light sample toward the sun for sunlit crests & shaded bellies
+            vec2 sunStep = normalize(sunDirN.xz + vec2(0.0001)) * 0.13;
+            float lightShape = mix(fbm(p + sunStep), billowFbm((p + sunStep) * 1.9), 0.25);
+            float selfLit = clamp(0.58 + (shape - lightShape) * 4.2, 0.0, 1.0);
+            float thicknessShade = mix(1.0, 0.62, smoothstep(0.54, 0.82, shape));
+            float light = clamp(selfLit * 0.75 + thicknessShade * 0.25, 0.0, 1.0);
+
+            vec3 shadowCol = mix(vec3(0.60, 0.72, 0.86), vec3(0.76, 0.84, 0.94), horizonFade);
+            vec3 litCol = mix(vec3(0.97, 0.98, 1.0), vec3(1.0, 0.97, 0.91), pow(sunDot, 3.0));
+            vec3 cloudCol = mix(shadowCol, litCol, light);
+
+            // Warm silver-lining forward scattering near the sun
+            float silverLining = pow(sunDot, 7.0) * (1.0 - dens * 0.65) * 0.42;
+            cloudCol += vec3(1.0, 0.95, 0.84) * silverLining;
+
+            // Blend distant horizon clouds gently into atmospheric haze
+            cloudCol = mix(cloudCol, horizon, distHaze * 0.58);
+
+            float cloudAlpha = dens * horizonFade * 0.92;
+            sky = mix(sky, cloudCol, cloudAlpha);
           }
 
           gl_FragColor = vec4(sky, 1.0);
@@ -1797,6 +1872,7 @@
     }
 
     function resetGameRun() {
+      sharedUniforms.uOceanScroll.value = 0.0;
       boatX = 0;
       boatVelX = 0;
       boatAirY = 0;
@@ -1846,7 +1922,8 @@
       steerControls.classList.add('active');
       gameGroup.visible = true;
 
-      camera.position.set(0, 4.6, 13.8);
+      const narrowPad = Math.max(0, 1.0 - camera.aspect);
+      camera.position.set(0, 4.6 + narrowPad * 2.2, 13.8 + narrowPad * 9.5);
       camera.lookAt(0, 0.8, -8);
 
       resetGameRun();
@@ -2043,9 +2120,17 @@
         if (invulnTimer <= 0) boatGroup.visible = true;
       }
 
-      // Camera gently follows boat horizontally
-      camera.position.x = THREE.MathUtils.lerp(camera.position.x, boatX * 0.45, dt * 4.5);
-      camera.lookAt(boatX * 0.35, 0.9, -8);
+      // Camera follows boat horizontally & pulls back on portrait phones so boat + boundaries stay on screen
+      const narrowPad = Math.max(0, 1.0 - camera.aspect);
+      const targetCamY = 4.6 + narrowPad * 2.2;
+      const targetCamZ = 13.8 + narrowPad * 9.5;
+      const followX = camera.aspect < 1.0 ? 0.85 : 0.45;
+      const lookX = camera.aspect < 1.0 ? 0.82 : 0.35;
+
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, boatX * followX, dt * 6.0);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, dt * 4.0);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, dt * 4.0);
+      camera.lookAt(boatX * lookX, 0.9, -8);
 
       // Scroll yellow round boundary buoys + ropes in between
       for (const sideObj of boundaryPairs) {
