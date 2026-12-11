@@ -1816,13 +1816,13 @@
     }
 
     // Pools for bottles, red-white buoys, and ramps
-    const bottlePool = Array.from({ length: 12 }, () => {
+    const bottlePool = Array.from({ length: 18 }, () => {
       const m = makeCollectibleBottle();
       gameGroup.add(m);
       return { mesh: m, active: false, x: 0, z: 0, yOffset: 0 };
     });
 
-    const obstaclePool = Array.from({ length: 12 }, () => {
+    const obstaclePool = Array.from({ length: 30 }, () => {
       const m = makeRedWhiteBuoy();
       gameGroup.add(m);
       return { mesh: m, active: false, x: 0, z: 0, hit: false };
@@ -2013,9 +2013,22 @@
         !rampPool.some((r) => r.active && Math.abs(r.z - spawnZ) < 8.5 && Math.abs(r.x - lx) < 3.0)
       );
 
-      let obsLane = null;
-      if (safeObsLanes.length > 0) {
-        obsLane = safeObsLanes[Math.floor(Math.random() * safeObsLanes.length)];
+      // After 1300 points, spawn 2–3 buoys per row while always leaving at least 1–2 open lanes
+      let desiredObsCount = 1;
+      if (gameScore >= 2800) {
+        const r = Math.random();
+        desiredObsCount = r < 0.35 ? 3 : (r < 0.85 ? 2 : 1);
+      } else if (gameScore >= 1300) {
+        desiredObsCount = Math.random() < 0.60 ? 2 : 1;
+      }
+      const obsCount = Math.min(desiredObsCount, Math.max(0, safeObsLanes.length - 1));
+
+      const availableLanes = [...safeObsLanes];
+      const usedObsLanes = [];
+      for (let i = 0; i < obsCount && availableLanes.length > 0; i++) {
+        const pickIdx = Math.floor(Math.random() * availableLanes.length);
+        const obsLane = availableLanes.splice(pickIdx, 1)[0];
+        usedObsLanes.push(obsLane);
         const obs = obstaclePool.find((p) => !p.active);
         if (obs) {
           obs.active = true;
@@ -2027,7 +2040,7 @@
       }
 
       if (Math.random() < 0.78) {
-        const safeBottleLanes = safeObsLanes.filter((l) => l !== obsLane);
+        const safeBottleLanes = safeObsLanes.filter((l) => !usedObsLanes.includes(l));
         if (safeBottleLanes.length > 0) {
           const bLane = safeBottleLanes[Math.floor(Math.random() * safeBottleLanes.length)];
           const btl = bottlePool.find((p) => !p.active);
@@ -2084,16 +2097,20 @@
     function updateMiniGame(dt, elapsed) {
       if (gameOver) return;
 
-      // Gradually increase speed at each 100-point milestone (100, 200, 300, ...)
+      // Gradually increase speed at each 100-point milestone, then ramp faster past 1300 points
       const speedTier = Math.floor(gameScore / 100);
-      const targetSpeed = Math.min(34.0, 14.5 + speedTier * 2.2);
+      const baseTarget = Math.min(34.0, 14.5 + speedTier * 2.2);
+      const over1300 = Math.max(0, gameScore - 1300);
+      const post1300Tier = Math.floor(over1300 / 250);
+      const targetSpeed = Math.min(60.0, baseTarget + post1300Tier * 2.5);
       gameSpeed = THREE.MathUtils.lerp(gameSpeed, targetSpeed, Math.min(1, dt * 1.5));
       gameScore += dt * 4.0;
       sharedUniforms.uOceanScroll.value += gameSpeed * dt;
 
-      // Left / Right steering only
+      // Left / Right steering only (scales slightly at high speeds so dodging stays responsive)
       const steerDir = (steerInput.right ? 1 : 0) - (steerInput.left ? 1 : 0);
-      const targetVx = steerDir * 10.5;
+      const steerSpeed = 10.5 + Math.max(0, gameSpeed - 28.0) * 0.22;
+      const targetVx = steerDir * steerSpeed;
       boatVelX = THREE.MathUtils.lerp(boatVelX, targetVx, Math.min(1, dt * 10));
       boatX = THREE.MathUtils.clamp(boatX + boatVelX * dt, -LANE_HALF_W + 0.95, LANE_HALF_W - 0.95);
 
@@ -2170,7 +2187,8 @@
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawnRow();
-        spawnTimer = Math.max(0.55, 1.15 - (gameSpeed - 14.5) * 0.035);
+        const minSpawn = gameScore >= 1300 ? Math.max(0.30, 0.55 - (gameScore - 1300) / 16000) : 0.55;
+        spawnTimer = Math.max(minSpawn, 1.15 - (gameSpeed - 14.5) * 0.032);
       }
 
       rampTimer -= dt;
