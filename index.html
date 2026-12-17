@@ -683,7 +683,7 @@
       antialias: true,
       powerPreference: 'high-performance'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -761,12 +761,16 @@
 
         const mat2 CLOUD_ROT = mat2(0.80, 0.60, -0.60, 0.80);
 
+        float fbm2(vec2 p) {
+          return 0.65 * noise(p) + 0.35 * noise(CLOUD_ROT * p * 2.03 + vec2(17.1, 31.7));
+        }
+
         float fbm(vec2 p) {
           float v = 0.0;
-          float a = 0.5;
-          for (int i = 0; i < 5; i++) {
+          float a = 0.52;
+          for (int i = 0; i < 4; i++) {
             v += a * noise(p);
-            p = CLOUD_ROT * p * 2.03 + vec2(17.1, 31.7);
+            p = CLOUD_ROT * p * 2.04 + vec2(17.1, 31.7);
             a *= 0.5;
           }
           return v;
@@ -774,11 +778,11 @@
 
         float billowFbm(vec2 p) {
           float v = 0.0;
-          float a = 0.5;
-          for (int i = 0; i < 4; i++) {
+          float a = 0.54;
+          for (int i = 0; i < 3; i++) {
             float n = 1.0 - abs(noise(p) * 2.0 - 1.0);
             v += a * n * n;
-            p = CLOUD_ROT * p * 2.07 + vec2(9.2, 13.5);
+            p = CLOUD_ROT * p * 2.08 + vec2(9.2, 13.5);
             a *= 0.5;
           }
           return v;
@@ -809,14 +813,14 @@
 
             // High wispy cirrus streaks
             vec2 cirrusUv = d.xz / (d.y + 0.34) * vec2(0.55, 1.65) + vec2(uTime * 0.0035, uTime * 0.0012);
-            float cirrusWarp = fbm(cirrusUv * 0.7);
+            float cirrusWarp = fbm2(cirrusUv * 0.7);
             float cirrus = smoothstep(0.56, 0.84, fbm(cirrusUv + cirrusWarp * 0.4)) * smoothstep(0.04, 0.26, d.y);
             vec3 cirrusCol = mix(vec3(0.90, 0.95, 1.0), vec3(1.0, 0.98, 0.94), pow(sunDot, 3.0));
             sky = mix(sky, cirrusCol, cirrus * 0.24);
 
             // Main billowing cumulus layer with directional self-shadowing
             vec2 cloudUv = d.xz / (d.y + 0.16) * 1.15 + vec2(uTime * 0.010, uTime * 0.004);
-            vec2 warp = vec2(fbm(cloudUv * 0.45), fbm(cloudUv * 0.45 + vec2(5.2, 1.3))) - 0.5;
+            vec2 warp = vec2(fbm2(cloudUv * 0.45), fbm2(cloudUv * 0.45 + vec2(5.2, 1.3))) - 0.5;
             vec2 p = cloudUv + warp * 0.55;
 
             float baseShape = fbm(p);
@@ -826,7 +830,7 @@
 
             // Directional light sample toward the sun for sunlit crests & shaded bellies
             vec2 sunStep = normalize(sunDirN.xz + vec2(0.0001)) * 0.13;
-            float lightShape = mix(fbm(p + sunStep), billowFbm((p + sunStep) * 1.9), 0.25);
+            float lightShape = fbm(p + sunStep);
             float selfLit = clamp(0.58 + (shape - lightShape) * 4.2, 0.0, 1.0);
             float thicknessShade = mix(1.0, 0.62, smoothstep(0.54, 0.82, shape));
             float light = clamp(selfLit * 0.75 + thicknessShade * 0.25, 0.0, 1.0);
@@ -855,7 +859,7 @@
     // -------------------------------------------------------------------------
     // 3. Realistic Animated Ocean + Sun Glitter (Single-Draw-Call Shader)
     // -------------------------------------------------------------------------
-    const oceanGeo = new THREE.PlaneGeometry(260, 260, 220, 220);
+    const oceanGeo = new THREE.PlaneGeometry(260, 260, 156, 156);
     oceanGeo.rotateX(-Math.PI / 2);
 
     const oceanMat = new THREE.ShaderMaterial({
@@ -874,34 +878,77 @@
         varying vec3 vNormal;
         varying float vWaveCrest;
 
-        float wave(vec2 worldXZ, float t) {
-          float w1 = sin(dot(worldXZ, vec2(0.24, 0.22)) + t * 1.45) * 0.28;
-          float w2 = cos(dot(worldXZ, vec2(-0.34, 0.28)) - t * 1.85) * 0.22;
-          float w3 = sin(dot(worldXZ, vec2(0.08, -0.46)) + t * 2.15) * 0.16;
-          float w4 = sin(dot(worldXZ, vec2(0.68, 0.52)) + t * 2.75) * 0.09;
-          float w5 = cos(dot(worldXZ, vec2(-0.85, 0.62)) - t * 3.25) * 0.05;
+        void addTrochoid(vec2 p, vec2 k, float phaseShift, float amp, inout float h, inout vec2 grad) {
+          float ph = dot(p, k) + phaseShift;
+          h += (sin(ph) - 0.20 * cos(2.0 * ph)) * amp;
+          float d = (cos(ph) + 0.40 * sin(2.0 * ph)) * amp;
+          grad += k * d;
+        }
+
+        void addSine(vec2 p, vec2 k, float phaseShift, float amp, inout float h, inout vec2 grad) {
+          float ph = dot(p, k) + phaseShift;
+          h += sin(ph) * amp;
+          grad += k * (cos(ph) * amp);
+        }
+
+        float waveWithGrad(vec2 worldXZ, float t, out vec2 grad) {
+          vec2 warp = vec2(
+            sin(worldXZ.y * 0.057 + t * 0.31) * 2.2 + cos(worldXZ.x * 0.043 - t * 0.24) * 1.4,
+            cos(worldXZ.x * 0.061 - t * 0.29) * 2.2 + sin(worldXZ.y * 0.049 + t * 0.21) * 1.4
+          );
+          vec2 p = worldXZ + warp;
+
+          float env = 0.74 + 0.26 * sin(worldXZ.x * 0.037 + worldXZ.y * 0.029 + t * 0.19)
+                                   * cos(worldXZ.x * 0.023 - worldXZ.y * 0.041 - t * 0.14);
+
+          float h = 0.0;
+          grad = vec2(0.0);
+          addTrochoid(p, vec2(0.21, 0.19), t * 1.38, 0.22, h, grad);
+          addTrochoid(p, vec2(-0.31, 0.25), -t * 1.72 + 1.3, 0.17, h, grad);
+          addTrochoid(p, vec2(0.09, -0.42), t * 2.08 + 2.7, 0.13, h, grad);
+          addSine(p, vec2(0.57, 0.39), t * 2.55 + 0.8, 0.08, h, grad);
+          addSine(p, vec2(-0.74, 0.51), -t * 3.05 + 4.1 + 1.5708, 0.05, h, grad);
+          addSine(p, vec2(0.92, -0.68), t * 3.65 + 1.9, 0.035, h, grad);
+          addSine(p, vec2(-0.44, -1.08), -t * 4.15 + 3.4 + 1.5708, 0.025, h, grad);
+
+          h *= env;
+          grad *= env;
 
           // Water displacement & concentric ripples around the floating bottle
-          float d = length(worldXZ - uBottlePos);
-          float hullDip = -0.22 * exp(-d * d * 2.4);
-          float meniscus = 0.13 * exp(-(d - 0.96) * (d - 0.96) * 7.5);
-          float ripples = sin(d * 8.5 - t * 3.8) * exp(-d * 0.52) * 0.055 * smoothstep(0.4, 1.1, d);
+          vec2 diff = worldXZ - uBottlePos;
+          float d = length(diff);
+          if (d < 8.0) {
+            vec2 dir = diff / max(d, 0.0001);
+            float hullExp = exp(-d * d * 2.4);
+            float hullDip = -0.22 * hullExp;
+            float dHull = -0.22 * (-4.8 * d) * hullExp;
 
-          return w1 + w2 + w3 + w4 + w5 + hullDip + meniscus + ripples;
+            float mDiff = d - 0.96;
+            float mExp = exp(-mDiff * mDiff * 7.5);
+            float meniscus = 0.13 * mExp;
+            float dMeniscus = 0.13 * (-15.0 * mDiff) * mExp;
+
+            float rMask = smoothstep(0.4, 1.1, d);
+            float rExp = exp(-d * 0.52);
+            float rPhase = d * 8.5 - t * 3.8;
+            float ripples = sin(rPhase) * rExp * 0.055 * rMask;
+            float dRipples = cos(rPhase) * 8.5 * rExp * 0.055 * rMask;
+
+            h += hullDip + meniscus + ripples;
+            grad += dir * (dHull + dMeniscus + dRipples);
+          }
+
+          return h;
         }
 
         void main() {
           vec3 pos = position;
           vec4 baseWp = modelMatrix * vec4(pos, 1.0);
           vec2 scrollXZ = baseWp.xz - vec2(0.0, uOceanScroll);
-          float h = wave(scrollXZ, uTime);
+          vec2 grad;
+          float h = waveWithGrad(scrollXZ, uTime, grad);
           pos.y += h;
-
-          // Finite-difference normal (includes bottle displacement & ripples)
-          float eps = 0.18;
-          float hx = wave(scrollXZ + vec2(eps, 0.0), uTime);
-          float hz = wave(scrollXZ + vec2(0.0, eps), uTime);
-          vec3 n = normalize(vec3(h - hx, eps, h - hz));
+          vec3 n = normalize(vec3(-grad.x, 1.0, -grad.y));
 
           vec4 wp = modelMatrix * vec4(pos, 1.0);
           vWorldPos = wp.xyz;
@@ -938,14 +985,24 @@
           );
         }
 
-        // High-frequency micro-ripple normal perturbation for realistic water chop
-        vec3 rippleNormal(vec2 xz, float t, float distFade) {
-          vec2 p1 = xz * 1.65 + vec2(t * 0.65, -t * 0.42);
-          vec2 p2 = xz * 3.40 + vec2(-t * 0.85, t * 0.72);
-          vec2 p3 = xz * 7.20 + vec2(t * 1.15, t * 0.55);
+        // High-frequency rotated micro-ripple normal perturbation for natural, non-repeating chop
+        vec3 rippleNormal(vec2 xz, float t, float distFade, float camDist) {
+          const mat2 R1 = mat2(0.80, 0.60, -0.60, 0.80);
+          const mat2 R2 = mat2(0.48, -0.88, 0.88, 0.48);
+          const mat2 R3 = mat2(-0.62, 0.78, -0.78, -0.62);
 
-          float nx = (vnoise(p1) - 0.5) * 0.28 + (vnoise(p2) - 0.5) * 0.22 + (vnoise(p3) - 0.5) * 0.14;
-          float nz = (vnoise(p1 + 17.3) - 0.5) * 0.28 + (vnoise(p2 + 31.7) - 0.5) * 0.22 + (vnoise(p3 + 53.1) - 0.5) * 0.14;
+          vec2 p1 = (R1 * xz) * 1.45 + vec2(t * 0.58, -t * 0.39);
+          vec2 p2 = (R2 * xz) * 3.15 + vec2(-t * 0.82, t * 0.67);
+          vec2 p3 = (R3 * xz) * 6.80 + vec2(t * 1.12, t * 0.51);
+
+          float nx = (vnoise(p1) - 0.5) * 0.26 + (vnoise(p2) - 0.5) * 0.21 + (vnoise(p3) - 0.5) * 0.15;
+          float nz = (vnoise(p1 + 17.3) - 0.5) * 0.26 + (vnoise(p2 + 31.7) - 0.5) * 0.21 + (vnoise(p3 + 53.1) - 0.5) * 0.15;
+
+          if (camDist < 36.0) {
+            vec2 p4 = xz * 12.50 + vec2(-t * 1.35, -t * 0.88);
+            nx += (vnoise(p4) - 0.5) * 0.08;
+            nz += (vnoise(p4 + 71.9) - 0.5) * 0.08;
+          }
 
           return normalize(vec3(nx * distFade, 1.0, nz * distFade));
         }
@@ -960,11 +1017,19 @@
             }
           }
 
+          float dist = length(vWorldPos.xz);
+          float fog = smoothstep(45.0, 128.0, dist);
+          vec3 horizonCol = vec3(0.68, 0.88, 0.99);
+          if (fog >= 0.995) {
+            gl_FragColor = vec4(horizonCol, 1.0);
+            return;
+          }
+
           float camDist = length(cameraPosition - vWorldPos);
           float detailFade = clamp(1.0 - camDist / 110.0, 0.18, 1.0);
 
           vec2 oceanXZ = vWorldPos.xz - vec2(0.0, uOceanScroll);
-          vec3 microN = rippleNormal(oceanXZ, uTime, detailFade);
+          vec3 microN = rippleNormal(oceanXZ, uTime, detailFade, camDist);
           vec3 N = normalize(mix(vNormal, microN, 0.52));
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 L = normalize(uSunDir);
@@ -998,31 +1063,30 @@
           float sunCore = pow(NdotH, 480.0) * 3.8;
           float sunHalo = pow(NdotH, 42.0) * 0.32;
 
-          // Individual diamond-like sun glints dancing across wavelets
-          vec2 glintCell = oceanXZ * 4.5 + vec2(uTime * 0.9, -uTime * 0.7);
-          float sparkleNoise = vnoise(glintCell * 2.2) * vnoise(glintCell * 4.7 + 19.1);
-          float glintCone = smoothstep(0.935, 0.996, NdotH);
-          float sunGlitter = smoothstep(0.28, 0.62, sparkleNoise) * glintCone * 4.6;
+          // Individual diamond-like sun glints dancing across wavelets (only inside sun glint cone)
+          float sunGlitter = 0.0;
+          if (NdotH > 0.93) {
+            vec2 glintCell = oceanXZ * 4.5 + vec2(uTime * 0.9, -uTime * 0.7);
+            float sparkleNoise = vnoise(glintCell * 2.2) * vnoise(glintCell * 4.7 + 19.1);
+            float glintCone = smoothstep(0.935, 0.996, NdotH);
+            sunGlitter = smoothstep(0.28, 0.62, sparkleNoise) * glintCone * 4.6;
+          }
 
           waterCol += vec3(1.0, 0.97, 0.86) * (sunCore + sunHalo + sunGlitter);
 
-          // Organic FBM seafoam on wave crests
-          float foamNoise = vnoise(oceanXZ * 1.8 + vec2(uTime * 0.35, -uTime * 0.25)) * 0.6
-                          + vnoise(oceanXZ * 4.6 - vec2(uTime * 0.5, uTime * 0.4)) * 0.4;
-          float foam = smoothstep(0.56, 0.92, vWaveCrest * 0.75 + foamNoise * 0.45) * 0.52 * detailFade;
-
-          // Frothy contact foam where the bottle displaces the water
+          // Organic FBM seafoam on wave crests & bottle contact ring
           float dBottle = length(vWorldPos.xz - uBottlePos);
-          float contactRing = exp(-(dBottle - 0.92) * (dBottle - 0.92) * 14.0);
-          float contactFoam = contactRing * (0.45 + 0.55 * foamNoise);
-          foam = clamp(foam + contactFoam * 0.75, 0.0, 0.95);
-
-          waterCol = mix(waterCol, vec3(0.94, 0.98, 1.0), foam);
+          if (vWaveCrest > 0.14 || dBottle < 2.2) {
+            float foamNoise = vnoise(oceanXZ * 1.8 + vec2(uTime * 0.35, -uTime * 0.25)) * 0.6
+                            + vnoise(oceanXZ * 4.6 - vec2(uTime * 0.5, uTime * 0.4)) * 0.4;
+            float foam = smoothstep(0.56, 0.92, vWaveCrest * 0.75 + foamNoise * 0.45) * 0.52 * detailFade;
+            float contactRing = exp(-(dBottle - 0.92) * (dBottle - 0.92) * 14.0);
+            float contactFoam = contactRing * (0.45 + 0.55 * foamNoise);
+            foam = clamp(foam + contactFoam * 0.75, 0.0, 0.95);
+            waterCol = mix(waterCol, vec3(0.94, 0.98, 1.0), foam);
+          }
 
           // Atmospheric horizon blend
-          float dist = length(vWorldPos.xz);
-          float fog = smoothstep(45.0, 128.0, dist);
-          vec3 horizonCol = vec3(0.68, 0.88, 0.99);
           waterCol = mix(waterCol, horizonCol, fog);
 
           gl_FragColor = vec4(waterCol, 1.0);
@@ -1330,14 +1394,25 @@
     // -------------------------------------------------------------------------
     // 6. Wave Height Sampler (Syncs Bottle Buoyancy with Ocean Shader)
     // -------------------------------------------------------------------------
+    function trochoid(p) {
+      return Math.sin(p) - 0.20 * Math.cos(2.0 * p);
+    }
+
     function sampleWave(x, z, t) {
       const sz = z - sharedUniforms.uOceanScroll.value;
-      const w1 = Math.sin(x * 0.24 + sz * 0.22 + t * 1.45) * 0.28;
-      const w2 = Math.cos(x * -0.34 + sz * 0.28 - t * 1.85) * 0.22;
-      const w3 = Math.sin(x * 0.08 + sz * -0.46 + t * 2.15) * 0.16;
-      const w4 = Math.sin(x * 0.68 + sz * 0.52 + t * 2.75) * 0.09;
-      const w5 = Math.cos(x * -0.85 + sz * 0.62 - t * 3.25) * 0.05;
-      return w1 + w2 + w3 + w4 + w5;
+      const px = x + Math.sin(sz * 0.057 + t * 0.31) * 2.2 + Math.cos(x * 0.043 - t * 0.24) * 1.4;
+      const pz = sz + Math.cos(x * 0.061 - t * 0.29) * 2.2 + Math.sin(sz * 0.049 + t * 0.21) * 1.4;
+      const env = 0.74 + 0.26 * Math.sin(x * 0.037 + sz * 0.029 + t * 0.19)
+                               * Math.cos(x * 0.023 - sz * 0.041 - t * 0.14);
+
+      const w1 = trochoid(px * 0.21 + pz * 0.19 + t * 1.38) * 0.22;
+      const w2 = trochoid(px * -0.31 + pz * 0.25 - t * 1.72 + 1.3) * 0.17;
+      const w3 = trochoid(px * 0.09 + pz * -0.42 + t * 2.08 + 2.7) * 0.13;
+      const w4 = Math.sin(px * 0.57 + pz * 0.39 + t * 2.55 + 0.8) * 0.08;
+      const w5 = Math.cos(px * -0.74 + pz * 0.51 - t * 3.05 + 4.1) * 0.05;
+      const w6 = Math.sin(px * 0.92 + pz * -0.68 + t * 3.65 + 1.9) * 0.035;
+      const w7 = Math.cos(px * -0.44 + pz * -1.08 - t * 4.15 + 3.4) * 0.025;
+      return (w1 + w2 + w3 + w4 + w5 + w6 + w7) * env;
     }
 
     // -------------------------------------------------------------------------
@@ -1600,127 +1675,260 @@
     const COURSE_LEN = 95;
     const BOAT_Z = 5.5;
 
-    // Player Sailing Boat (Sculpted Hull, Teak Deck, Cabin, Mast, Boom, Billowing Sails)
+    // Player Sailing Boat (Low-poly stylized white & red-orange sailboat)
     const boatGroup = new THREE.Group();
     gameGroup.add(boatGroup);
 
-    const hullMatG = new THREE.MeshStandardMaterial({ color: 0x6b381b, roughness: 0.62 });
-    const hullWhiteMatG = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
-    const deckMatG = new THREE.MeshStandardMaterial({ color: 0xd6ac75, roughness: 0.78 });
-    const cabinMatG = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-    const sailMatG = new THREE.MeshStandardMaterial({ color: 0xfdf9f0, roughness: 0.6, side: THREE.DoubleSide });
-    const trimMatG = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 });
+    const hullWhiteMatG = new THREE.MeshStandardMaterial({ color: 0xeef2f3, roughness: 0.42 });
+    const redOrangeMatG = new THREE.MeshStandardMaterial({ color: 0xd9381e, roughness: 0.46 });
+    const cabinCreamMatG = new THREE.MeshStandardMaterial({ color: 0xede7d9, roughness: 0.56 });
+    const woodMatG = new THREE.MeshStandardMaterial({ color: 0x8b522b, roughness: 0.64 });
+    const portholeFrameMatG = new THREE.MeshStandardMaterial({ color: 0x7c4a28, roughness: 0.55 });
+    const portholeGlassMatG = new THREE.MeshStandardMaterial({ color: 0x18a89d, roughness: 0.22, metalness: 0.15 });
 
-    // Sculpted hull planform (pointed bow at -Z, curved beam, flat transom at +Z)
+    // Striped cream & red-orange sail texture
+    const sailCanvas = document.createElement('canvas');
+    sailCanvas.width = 64;
+    sailCanvas.height = 128;
+    const sCtx = sailCanvas.getContext('2d');
+    sCtx.fillStyle = '#f4f0e6';
+    sCtx.fillRect(0, 0, 64, 128);
+    sCtx.fillStyle = '#dc3a1e';
+    sCtx.fillRect(0, 68, 64, 28);
+    const sailStripeTex = new THREE.CanvasTexture(sailCanvas);
+    sailStripeTex.colorSpace = THREE.SRGBColorSpace;
+    const sailMatG = new THREE.MeshStandardMaterial({
+      map: sailStripeTex,
+      roughness: 0.58,
+      side: THREE.DoubleSide
+    });
+
+    // Hull planform (pointed bow at -Z, wide beam, flat transom at +Z)
     const hullShape = new THREE.Shape();
-    hullShape.moveTo(0, -1.95);
-    hullShape.bezierCurveTo(0.55, -1.25, 0.74, -0.35, 0.68, 0.85);
-    hullShape.lineTo(0.54, 1.38);
-    hullShape.lineTo(-0.54, 1.38);
-    hullShape.lineTo(-0.68, 0.85);
-    hullShape.bezierCurveTo(-0.74, -0.35, -0.55, -1.25, 0, -1.95);
+    hullShape.moveTo(0, -1.85);
+    hullShape.bezierCurveTo(0.58, -1.15, 0.78, -0.25, 0.72, 0.85);
+    hullShape.lineTo(0.58, 1.35);
+    hullShape.lineTo(-0.58, 1.35);
+    hullShape.lineTo(-0.72, 0.85);
+    hullShape.bezierCurveTo(-0.78, -0.25, -0.58, -1.15, 0, -1.85);
 
+    // White outer hull + tapered lower belly
     const hullGeo = new THREE.ExtrudeGeometry(hullShape, {
-      depth: 0.54,
+      depth: 0.42,
       bevelEnabled: true,
-      bevelThickness: 0.1,
-      bevelSize: 0.08,
-      bevelSegments: 3
+      bevelThickness: 0.08,
+      bevelSize: 0.06,
+      bevelSegments: 2
     });
     hullGeo.rotateX(Math.PI / 2);
-    hullGeo.translate(0, 0.34, 0);
-    const boatHull = new THREE.Mesh(hullGeo, hullMatG);
-    boatGroup.add(boatHull);
+    hullGeo.translate(0, 0.40, 0);
+    boatGroup.add(new THREE.Mesh(hullGeo, hullWhiteMatG));
 
-    // Upper white hull sheer band
-    const sheerGeo = new THREE.ExtrudeGeometry(hullShape, {
-      depth: 0.16,
+    const hullBellyGeo = new THREE.ExtrudeGeometry(hullShape, {
+      depth: 0.14,
       bevelEnabled: true,
-      bevelThickness: 0.03,
+      bevelThickness: 0.06,
       bevelSize: 0.04,
       bevelSegments: 2
     });
-    sheerGeo.rotateX(Math.PI / 2);
-    sheerGeo.translate(0, 0.44, 0);
-    sheerGeo.scale(1.03, 1.0, 1.02);
-    const boatSheer = new THREE.Mesh(sheerGeo, hullWhiteMatG);
-    boatGroup.add(boatSheer);
+    hullBellyGeo.rotateX(Math.PI / 2);
+    hullBellyGeo.translate(0, -0.02, 0);
+    hullBellyGeo.scale(0.68, 1.0, 0.88);
+    boatGroup.add(new THREE.Mesh(hullBellyGeo, hullWhiteMatG));
 
-    // Crimson waterline accent
-    const stripeGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.06, bevelEnabled: false });
-    stripeGeo.rotateX(Math.PI / 2);
-    stripeGeo.translate(0, 0.25, 0);
-    stripeGeo.scale(1.07, 1.0, 1.04);
-    boatGroup.add(new THREE.Mesh(stripeGeo, trimMatG));
+    // Swept Fin Keel + Red-Orange Ballast Bulb (visible when jumping)
+    const keelShape = new THREE.Shape();
+    keelShape.moveTo(-0.48, 0.02);
+    keelShape.lineTo(0.30, 0.02);
+    keelShape.lineTo(0.42, -0.62);
+    keelShape.lineTo(-0.08, -0.62);
+    keelShape.closePath();
 
-    // Teak Deck inset
-    const deckGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.05, bevelEnabled: false });
+    const keelGeo = new THREE.ExtrudeGeometry(keelShape, {
+      depth: 0.07,
+      bevelEnabled: true,
+      bevelThickness: 0.018,
+      bevelSize: 0.015,
+      bevelSegments: 1
+    });
+    keelGeo.translate(0, 0, -0.035);
+    keelGeo.rotateY(-Math.PI / 2);
+    boatGroup.add(new THREE.Mesh(keelGeo, hullWhiteMatG));
+
+    const keelBulb = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.52, 6, 10), redOrangeMatG);
+    keelBulb.rotation.x = Math.PI / 2;
+    keelBulb.position.set(0, -0.63, 0.17);
+    boatGroup.add(keelBulb);
+
+    // Animated Stern Rudder (pivots with steering, visible when jumping)
+    const rudderGroup = new THREE.Group();
+    rudderGroup.position.set(0, -0.04, 1.32);
+    boatGroup.add(rudderGroup);
+
+    const rudderPost = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.36, 8), woodMatG);
+    rudderPost.position.set(0, -0.14, 0);
+    rudderGroup.add(rudderPost);
+
+    const rudderShape = new THREE.Shape();
+    rudderShape.moveTo(-0.03, 0.0);
+    rudderShape.lineTo(0.24, -0.04);
+    rudderShape.lineTo(0.20, -0.44);
+    rudderShape.lineTo(-0.02, -0.40);
+    rudderShape.closePath();
+
+    const rudderBladeGeo = new THREE.ExtrudeGeometry(rudderShape, {
+      depth: 0.036,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.008,
+      bevelSegments: 1
+    });
+    rudderBladeGeo.translate(0, 0, -0.018);
+    rudderBladeGeo.rotateY(-Math.PI / 2);
+    rudderGroup.add(new THREE.Mesh(rudderBladeGeo, redOrangeMatG));
+
+    // Red-orange recessed cockpit floor
+    const deckGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.06, bevelEnabled: false });
     deckGeo.rotateX(Math.PI / 2);
-    deckGeo.translate(0, 0.48, 0);
-    deckGeo.scale(0.88, 1.0, 0.92);
-    boatGroup.add(new THREE.Mesh(deckGeo, deckMatG));
+    deckGeo.translate(0, 0.42, 0);
+    deckGeo.scale(0.88, 1.0, 0.90);
+    boatGroup.add(new THREE.Mesh(deckGeo, redOrangeMatG));
 
-    // Cabin & Cockpit Trim
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 0.85), cabinMatG);
-    cabin.position.set(0, 0.58, 0.35);
+    // Red-orange gunwale rim around the cockpit
+    const rimShape = new THREE.Shape();
+    rimShape.moveTo(0, -1.85);
+    rimShape.bezierCurveTo(0.58, -1.15, 0.78, -0.25, 0.72, 0.85);
+    rimShape.lineTo(0.58, 1.35);
+    rimShape.lineTo(-0.58, 1.35);
+    rimShape.lineTo(-0.72, 0.85);
+    rimShape.bezierCurveTo(-0.78, -0.25, -0.58, -1.15, 0, -1.85);
+
+    const rimHole = new THREE.Path();
+    rimHole.moveTo(0, -1.52);
+    rimHole.bezierCurveTo(-0.46, -0.94, -0.63, -0.20, -0.58, 0.74);
+    rimHole.lineTo(-0.46, 1.15);
+    rimHole.lineTo(0.46, 1.15);
+    rimHole.lineTo(0.58, 0.74);
+    rimHole.bezierCurveTo(0.63, -0.20, 0.46, -0.94, 0, -1.52);
+    rimShape.holes.push(rimHole);
+
+    const gunwaleGeo = new THREE.ExtrudeGeometry(rimShape, {
+      depth: 0.11,
+      bevelEnabled: true,
+      bevelThickness: 0.015,
+      bevelSize: 0.015,
+      bevelSegments: 1
+    });
+    gunwaleGeo.rotateX(Math.PI / 2);
+    gunwaleGeo.translate(0, 0.52, 0);
+    gunwaleGeo.scale(1.03, 1.0, 1.02);
+    boatGroup.add(new THREE.Mesh(gunwaleGeo, redOrangeMatG));
+
+    // Small white deck cleats along the gunwale
+    const cleatGeo = new THREE.BoxGeometry(0.06, 0.04, 0.09);
+    [[-0.64, 0.08], [0.64, 0.08], [-0.56, 0.92], [0.56, 0.92]].forEach(([cx, cz]) => {
+      const cleat = new THREE.Mesh(cleatGeo, hullWhiteMatG);
+      cleat.position.set(cx, 0.54, cz);
+      boatGroup.add(cleat);
+    });
+
+    // Cream cabin + red-orange roof & skylight hatch
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.30, 0.88), cabinCreamMatG);
+    cabin.position.set(0, 0.56, 0.36);
     boatGroup.add(cabin);
-    const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.89), trimMatG);
-    cabinRoof.position.set(0, 0.72, 0.35);
+
+    const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.06, 0.96), redOrangeMatG);
+    cabinRoof.position.set(0, 0.73, 0.36);
     boatGroup.add(cabinRoof);
 
-    // Bowsprit & Mast & Spreader & Boom
-    const bowsprit = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.95, 8), hullMatG);
-    bowsprit.rotation.x = Math.PI / 2 - 0.16;
-    bowsprit.position.set(0, 0.56, -2.05);
-    boatGroup.add(bowsprit);
+    const hatchTrim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 0.36), cabinCreamMatG);
+    hatchTrim.position.set(0, 0.77, 0.34);
+    boatGroup.add(hatchTrim);
 
-    const boatMast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.072, 3.15, 12), hullMatG);
-    boatMast.position.set(0, 1.98, -0.22);
+    const hatchTop = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.32), redOrangeMatG);
+    hatchTop.position.set(0, 0.81, 0.34);
+    boatGroup.add(hatchTop);
+
+    // Circular portholes on cabin sides (brown rim + teal glass)
+    [-1, 1].forEach((side) => {
+      const portGroup = new THREE.Group();
+      portGroup.position.set(side * 0.365, 0.57, 0.36);
+      portGroup.rotation.y = side * (Math.PI / 2);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.025, 8, 14), portholeFrameMatG);
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.03, 12), portholeGlassMatG);
+      glass.rotation.x = Math.PI / 2;
+      portGroup.add(ring, glass);
+      boatGroup.add(portGroup);
+    });
+
+    // Red-orange ship's wheel (helm) at the stern
+    const helmGroup = new THREE.Group();
+    helmGroup.position.set(0.18, 0.60, 0.98);
+    helmGroup.rotation.x = -0.22;
+    const helmRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 16), redOrangeMatG);
+    helmGroup.add(helmRing);
+    for (let s = 0; s < 3; s++) {
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.25, 6), redOrangeMatG);
+      spoke.rotation.z = (s * Math.PI) / 3;
+      helmGroup.add(spoke);
+    }
+    boatGroup.add(helmGroup);
+
+    // Tall brown wooden mast + white masthead ball + boom
+    const boatMast = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.062, 3.45, 10), woodMatG);
+    boatMast.position.set(0, 2.15, -0.15);
     boatGroup.add(boatMast);
 
-    const spreader = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.75, 8), hullMatG);
-    spreader.rotation.z = Math.PI / 2;
-    spreader.position.set(0, 2.35, -0.22);
-    boatGroup.add(spreader);
+    const mastTip = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), hullWhiteMatG);
+    mastTip.position.set(0, 3.90, -0.15);
+    boatGroup.add(mastTip);
 
-    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 1.45, 8), hullMatG);
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 1.55, 8), woodMatG);
     boom.rotation.x = Math.PI / 2;
     boom.rotation.y = 0.14;
-    boom.position.set(0.1, 0.92, 0.5);
+    boom.position.set(0.11, 0.92, 0.62);
     boatGroup.add(boom);
 
-    // Billowing Main Sail (curved vertices)
-    const mainSailGeo = new THREE.PlaneGeometry(1.38, 2.35, 10, 12);
+    // Triangular Mainsail with bold red-orange horizontal stripe
+    const mainSailGeo = new THREE.PlaneGeometry(1.48, 2.55, 10, 14);
     const mPos = mainSailGeo.attributes.position;
+    const mUv = mainSailGeo.attributes.uv;
     for (let i = 0; i < mPos.count; i++) {
-      const u = (mPos.getX(i) + 0.69) / 1.38;
-      const v = (mPos.getY(i) + 1.175) / 2.35;
-      // Taper sail width toward top
-      mPos.setX(i, mPos.getX(i) * (1.0 - v * 0.42));
-      // Wind belly curve
-      const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.28;
+      const u = (mPos.getX(i) + 0.74) / 1.48; // 0 = luff (mast), 1 = leech (aft)
+      const v = (mPos.getY(i) + 1.275) / 2.55; // 0 = foot, 1 = head
+      // Taper cleanly to a triangular peak at masthead (luff stays at x = -0.74)
+      const xTri = -0.74 + u * 1.48 * Math.pow(1.0 - v, 0.92);
+      mPos.setX(i, xTri);
+      // Gentle wind belly
+      const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.20 * (1.0 - v * 0.5);
       mPos.setZ(i, belly);
+      mUv.setXY(i, u, v);
     }
     mainSailGeo.computeVertexNormals();
     const mainSail = new THREE.Mesh(mainSailGeo, sailMatG);
-    mainSail.position.set(0.14, 2.12, 0.42);
-    mainSail.rotation.y = Math.PI / 2 + 0.16;
+    mainSail.position.set(0.11, 2.22, 0.58);
+    mainSail.rotation.y = Math.PI / 2 + 0.14;
     boatGroup.add(mainSail);
 
-    // Billowing Jib Sail
-    const jibGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, 3.25, -0.22),
-      new THREE.Vector3(0.08, 0.68, -2.18),
-      new THREE.Vector3(0.16, 0.85, -0.25)
+    // Triangular Jib Sail with matching red-orange horizontal stripe
+    const jibGeo = new THREE.BufferGeometry();
+    const jibPeak = new THREE.Vector3(0, 2.95, -0.17);
+    const jibTack = new THREE.Vector3(0.04, 0.58, -1.78);
+    const jibClew = new THREE.Vector3(0.12, 0.72, -0.22);
+    const jibVerts = new Float32Array([
+      jibPeak.x, jibPeak.y, jibPeak.z,
+      jibTack.x, jibTack.y, jibTack.z,
+      jibClew.x, jibClew.y, jibClew.z
     ]);
+    const jibUvs = new Float32Array([
+      0.5, 1.0,
+      0.0, 0.0,
+      1.0, 0.04
+    ]);
+    jibGeo.setAttribute('position', new THREE.BufferAttribute(jibVerts, 3));
+    jibGeo.setAttribute('uv', new THREE.BufferAttribute(jibUvs, 2));
     jibGeo.computeVertexNormals();
-    const jibSail = new THREE.Mesh(jibGeo, sailMatG);
-    boatGroup.add(jibSail);
-
-    // Masthead pennant
-    const pennant = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 0.42), trimMatG);
-    pennant.position.set(0, 3.55, 0.0);
-    boatGroup.add(pennant);
+    boatGroup.add(new THREE.Mesh(jibGeo, sailMatG));
 
     // Yellow Round Boundary Buoys + Ropes in Between (Left & Right)
     const boundarySegments = 20;
@@ -1876,11 +2084,20 @@
     const steerLeftBtn = document.getElementById('steer-left-btn');
     const steerRightBtn = document.getElementById('steer-right-btn');
 
+    let lastHudScore = -1;
+    let lastHudBottles = -1;
+    let lastHudMissed = -1;
+    let lastHudLives = -1;
+
     function updateHud() {
-      hudScore.textContent = Math.floor(gameScore);
-      hudBottles.textContent = gameBottles;
-      hudMissed.textContent = gameMissedBottles;
-      hudLives.textContent = '❤'.repeat(Math.max(0, gameLives)) + '♡'.repeat(Math.max(0, 3 - gameLives));
+      const s = Math.floor(gameScore);
+      if (s !== lastHudScore) { lastHudScore = s; hudScore.textContent = s; }
+      if (gameBottles !== lastHudBottles) { lastHudBottles = gameBottles; hudBottles.textContent = gameBottles; }
+      if (gameMissedBottles !== lastHudMissed) { lastHudMissed = gameMissedBottles; hudMissed.textContent = gameMissedBottles; }
+      if (gameLives !== lastHudLives) {
+        lastHudLives = gameLives;
+        hudLives.textContent = '❤'.repeat(Math.max(0, gameLives)) + '♡'.repeat(Math.max(0, 3 - gameLives));
+      }
     }
 
     function resetGameRun() {
@@ -1903,6 +2120,7 @@
       lastTargetZ = BOAT_Z;
       gameOver = false;
       boatGroup.visible = true;
+      rudderGroup.rotation.y = 0;
 
       bottlePool.forEach((p) => { p.active = false; p.mesh.visible = false; p.missed = false; });
       obstaclePool.forEach((p) => { p.active = false; p.mesh.visible = false; p.hit = false; });
@@ -2184,6 +2402,7 @@
       boatGroup.rotation.z = -boatVelX * 0.042;
       boatGroup.rotation.x = boatAirY > 0 ? Math.max(-0.35, Math.min(0.45, boatVelY * 0.045)) : Math.sin(elapsed * 2.5) * 0.04;
       boatGroup.rotation.y = -boatVelX * 0.025;
+      rudderGroup.rotation.y = THREE.MathUtils.lerp(rudderGroup.rotation.y, -steerDir * 0.55, Math.min(1, dt * 12));
 
       // Invulnerability blink
       if (invulnTimer > 0) {
